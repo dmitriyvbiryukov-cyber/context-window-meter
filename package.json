@@ -4,6 +4,6 @@
   "description": "Local conversation history estimates and checkpoint tools for ChatGPT",
   "scripts": {
     "test": "node --test",
-    "package": "rm -f dist/extension.zip && mkdir -p dist && zip -r dist/extension.zip manifest.json estimate.js history-loader.js composer.js generation-observer.js content.js page_script.js background.js popup.html popup.js popup.css config.js i18n.js options.html options.js LICENSE icons -x '*.DS_Store' 'icons/icon.svg'"
+    "package": "rm -f dist/extension.zip && mkdir -p dist && zip -r dist/extension.zip manifest.json estimate.js history-loader.js composer.js generation-observer.js content.js page_script.js background.js popup.html popup.js popup.css config.js i18n.js options.html options.js LICENSE icons/icon16.png icons/icon48.png icons/icon128.png"
   }
 }

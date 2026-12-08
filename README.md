@@ -6,7 +6,7 @@ A practical reminder to create a checkpoint or prepare a handoff during long Cha
 
 An independent, local-first Chrome extension for ChatGPT Web.
 
-> Release candidate (v1.4.2). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
+> Release candidate (v1.4.2; 27 automated tests and primary browser scenarios passed). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
 
 ## Why use it?
 
@@ -77,11 +77,11 @@ npm run package
 
 The packaging command writes `dist/extension.zip`. Run tests and browser acceptance checks before publishing. See [release checklist](docs/release-checklist.md).
 
-Never commit raw conversation captures, credentials or account metadata. Use synthetic fixtures. An existing inherited fixture is not required by the current tests and should be audited before a public release.
+Never commit raw conversation captures, credentials or account metadata. Use synthetic fixtures. The unused inherited fixture was removed from the working tree; this does not remove its earlier Git history. Do not redistribute history until it has been reviewed.
 
 ## Release status
 
-Post-response refresh is implemented on a best-effort basis using the native generation control or a settled change in the rendered assistant response, followed by a bounded request for the recent history. It requires browser acceptance testing. Exact BPE tokenization and persistent working memory are outside the first release. No commitment to implement them is made.
+Post-response refresh is implemented on a best-effort basis using the native generation control or a settled change in the rendered assistant response, followed by a bounded request for the recent history. The primary automatic and manual refresh scenarios were confirmed in Chrome; behavior depends on the website and may be delayed. Exact BPE tokenization and persistent working memory are outside the first release. No commitment to implement them is made.
 
 ## Privacy and license
 

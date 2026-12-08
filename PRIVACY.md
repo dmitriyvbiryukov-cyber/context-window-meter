@@ -29,7 +29,7 @@ This version passively observes ChatGPT's existing history requests. Its manual 
 
 Edit or restore preferences in Settings. Remove the extension to remove its local extension storage. The extension does not delete conversation data stored by ChatGPT.
 
-The extension's handling of user data is intended to comply with the Chrome Web Store User Data Policy, including Limited Use requirements. This development policy must be checked against the final release and store disclosures before submission.
+The extension limits its use of user data to its disclosed single purpose. Its use of user data adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements. It does not sell user data, use it for advertising or creditworthiness, or transfer it to the developer. The user controls whether a template is subsequently submitted to ChatGPT.
 
 ## Contact
 

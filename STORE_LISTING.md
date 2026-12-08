@@ -44,3 +44,7 @@ Help users preserve working context during long ChatGPT sessions through approxi
 
 ## Assets and disclosures
 Pending browser acceptance, privacy review and actual screenshots. See docs/release-checklist.md.
+
+## Review disclosure notes
+
+The extension processes accessible ChatGPT conversation content and identifiers in memory, and uses the existing authenticated request context to retrieve only history for the same conversation. It stores preferences and templates locally. Disclose website content and other applicable user-data categories in the dashboard according to the actual processing, even without developer-side collection. No remote code, developer server or automatic message submission. Privacy policy: PRIVACY.md (verify the public URL before submission).
