@@ -1,11 +1,13 @@
 (function(){
- let current=null,stage='Waiting for history response',path=location.pathname;
+ let load={status:'idle',pages:0,reason:''},current=null,stage='Waiting for history response',path=location.pathname;
  const chat=()=>location.pathname.match(/\/c\/([^/]+)\/?$/)?.[1]||null;
  const send=()=>chrome.runtime.sendMessage({type:'CWM_STATE',data:current,stage}).catch(()=>{});
- function reset(){if(path!==location.pathname){path=location.pathname;current=null;stage='Waiting for history response';send();}}
+ function reset(){if(path!==location.pathname){path=location.pathname;load={status:'idle',pages:0,reason:''};current=null;stage='Waiting for history response';send();}}
  window.addEventListener('message',e=>{
-  if(e.source!==window||e.origin!==location.origin||e.data?.type!=='CWM_HISTORY')return;
-  reset();if(!chat()||e.data.chatId!==chat())return;
+  if(e.source!==window||e.origin!==location.origin)return;
+  reset();if(!chat()||e.data?.chatId!==chat())return;
+  if(e.data.type==='CWM_LOAD_STATUS'){const x=e.data.load;if(x&&['idle','loading','complete','paused','error','unavailable'].includes(x.status)&&Number.isInteger(x.pages)&&x.pages>=0&&x.pages<=20){load={status:x.status,pages:x.pages,reason:typeof x.reason==='string'?x.reason.slice(0,30):''};}return;}
+  if(e.data.type!=='CWM_HISTORY')return;
   const d=e.data.data;const roles=['user','assistant','system','tool','thought'];
   if(d){
    if(!Number.isSafeInteger(d.totalTokens)||d.totalTokens<0||d.totalTokens>100000000||!d.breakdown)return;
@@ -17,26 +19,18 @@
  });
  chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(sender.id!==chrome.runtime.id)return;
-  if(msg.type==='CWM_GET'){reset();reply({data:current,stage,path});}
+  if(msg.type==='CWM_GET'){reset();reply({data:current,stage,path,load});}
+  if(msg.type==='CWM_LOAD'){
+   reset();
+   if(msg.path!==path||!chat()||!['start','stop'].includes(msg.action)){reply({ok:false});return;}
+   window.postMessage({type:'CWM_MANUAL_LOAD',chatId:chat(),action:msg.action},location.origin);reply({ok:true});
+  }
   if(msg.type==='CWM_INSERT'){
    reset();
    if(msg.path!==path||typeof msg.text!=='string'||!msg.text.trim()||msg.text.length>50000){reply({ok:false,error:'Chat changed or invalid template'});return;}
-   const candidates=[...document.querySelectorAll('#prompt-textarea,[contenteditable="true"][role="textbox"],textarea[name="prompt"]')].filter(el=>el.getClientRects().length&&!el.disabled&&!el.readOnly&&el.getAttribute('aria-disabled')!=='true');
-   const el=candidates[0];
-   if(!el||candidates.length!==1){reply({ok:false,error:'Composer unavailable or ambiguous'});return;}
-   const old=el instanceof HTMLTextAreaElement?el.value:el.innerText;
-   if(old.includes(msg.text)){reply({ok:false,error:'Template already present'});return;}
-   el.focus();
-   if(el instanceof HTMLTextAreaElement){
-    const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;
-    setter.call(el,old+(old?'\n\n---\n\n':'')+msg.text);
-    el.dispatchEvent(new Event('input',{bubbles:true}));
-   }else{
-    const range=document.createRange();range.selectNodeContents(el);range.collapse(false);
-    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-    if(!document.execCommand('insertText',false,(old?'\n\n---\n\n':'')+msg.text)){reply({ok:false,error:'Insertion not supported; copy template instead'});return;}
-   }
-   reply({ok:true});
+   const el=cwmFindComposer(document);
+   if(!el){reply({ok:false,error:'Composer unavailable or ambiguous'});return;}
+   try{reply(cwmInsertTemplate(el,msg.text));}catch{reply({ok:false,error:'Insertion not supported; copy template instead'});}
   }
  });
  setInterval(reset,500);send();
