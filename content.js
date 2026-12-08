@@ -9,6 +9,16 @@
   let emptyStateTimer = null;
 
   const EMPTY_STATE_DELAY_MS = 7000;
+  let budget = 128000;
+  function setBudget() {
+    const input = window.prompt('Working budget in tokens (not a verified model limit)', String(budget));
+    if (input === null) return;
+    const value = Number(input);
+    if (!Number.isSafeInteger(value) || value < 1000 || value > 10000000) return;
+    budget = value;
+    window.postMessage({type:'CWM_BUDGET', budget}, location.origin);
+    if (currentData) updateWidgetUI({...currentData, limit:budget, percentage:Math.min(100,currentData.totalTokens/budget*100)});
+  }
 
   const CATEGORIES = [
     { key: 'user', label: 'Your messages', color: 'var(--gtu-cat-user)' },
@@ -18,13 +28,7 @@
     { key: 'system', label: 'System instructions', color: 'var(--gtu-cat-system)' }
   ];
 
-  function estimateTokens(text) {
-    if (!text || typeof text !== 'string') return 0;
-    const words = text.match(/\w+/g) || [];
-    const nonWords = text.match(/[^\w\s]+/g) || [];
-    const estimated = Math.ceil(words.length * 1.3 + nonWords.length * 1.1 + (text.length * 0.05));
-    return Math.max(0, Math.round(estimated));
-  }
+  const estimateTokens = globalThis.__cwmEstimate;
 
   function getStateColor(percentage) {
     if (percentage < 50) return 'var(--gtu-ok)';
@@ -45,7 +49,7 @@
   // `source` doubles as an internal precedence flag, so it gets a plain-language
   // label at render time instead of leaking the flag name into the card.
   function sourceLabel(source) {
-    if (source === 'Network SSE Stream') return 'Counted from the conversation';
+    if (source === 'Network SSE Stream') return 'Estimated from conversation payload';
     return 'Estimated from the page';
   }
 
@@ -178,7 +182,7 @@
 
     widgetContainer.setAttribute(
       'aria-label',
-      `Context window ${Math.round(data.percentage)} percent used, ${formatNumber(data.totalTokens)} of ${formatNumber(data.limit)} tokens.`
+      `Context window ${Math.round(data.percentage)} percent of working budget, ${formatNumber(data.totalTokens)} of ${formatNumber(data.limit)} tokens.`
     );
 
     if (isCardOpen) {
@@ -247,15 +251,15 @@
     detailsCard.innerHTML = `
       <div class="gpt-token-card-head">
         <span class="gpt-token-card-title">Context window</span>
-        <span class="gpt-token-model">${escapeHtml(currentData.modelSlug || 'gpt-4o')}</span>
+        <span class="gpt-token-model">${escapeHtml(currentData.modelSlug || 'unknown')}</span>
       </div>
 
       <div class="gpt-token-headline">
         <span class="gpt-token-headline-pct" style="color: ${color};">${Math.round(currentData.percentage)}%</span>
-        <span class="gpt-token-headline-note">used</span>
+        <span class="gpt-token-headline-note">of working budget</span>
       </div>
       <div class="gpt-token-headline-sub">
-        ${formatNumber(currentData.totalTokens)} of ${formatNumber(currentData.limit)} tokens · ${formatNumber(remainingTokens)} left
+        ${formatNumber(currentData.totalTokens)} of ${formatNumber(currentData.limit)} estimated tokens · ${formatNumber(remainingTokens)} budget remaining
       </div>
 
       <div class="gpt-token-bar">
@@ -269,10 +273,11 @@
 
       <div class="gpt-token-foot">
         <span>${escapeHtml(sourceLabel(currentData.source))}</span>
-        <button id="gpt-token-close-btn" type="button">Close</button>
+        <button id="cwm-budget-btn" type="button">Set budget</button><button id="gpt-token-close-btn" type="button">Close</button>
       </div>
     `;
 
+    document.getElementById('cwm-budget-btn')?.addEventListener('click', setBudget);
     document.getElementById('gpt-token-close-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       isCardOpen = false;
@@ -309,7 +314,7 @@
     const totalTokens = userTokens + assistantTokens;
 
     if (totalTokens > 0) {
-      const limit = 128000;
+      const limit = budget;
       const percentage = Math.min(100, (totalTokens / limit) * 100);
 
       console.log(`[ChatGPT Token Tracker] DOM Scan Fallback: ${totalTokens} tokens (${percentage.toFixed(1)}%) from ${articles.length} articles`);
@@ -318,7 +323,7 @@
         totalTokens,
         limit,
         percentage: parseFloat(percentage.toFixed(2)),
-        modelSlug: 'gpt-4o',
+        modelSlug: 'unknown',
         breakdown: {
           user: userTokens,
           assistant: assistantTokens,
@@ -334,11 +339,20 @@
 
   // Listen for real-time SSE network messages
   window.addEventListener('message', (event) => {
-    if (event.source !== window) return;
+    if (event.source !== window || event.origin !== location.origin) return;
     if (event.data && event.data.type === 'CHATGPT_TOKEN_USAGE_UPDATE') {
-      const data = event.data.data;
-      data.source = 'Network SSE Stream';
-      updateWidgetUI(data);
+      const raw = event.data.data;
+      if (!raw || !Number.isSafeInteger(raw.totalTokens) || raw.totalTokens < 0 ||
+          raw.totalTokens > 100000000 || !raw.breakdown || typeof raw.modelSlug !== 'string') return;
+      const breakdown = {};
+      for (const {key} of CATEGORIES) {
+        const value = raw.breakdown[key];
+        if (!Number.isSafeInteger(value) || value < 0 || value > raw.totalTokens) return;
+        breakdown[key] = value;
+      }
+      if (Object.values(breakdown).reduce((a,b)=>a+b,0) !== raw.totalTokens) return;
+      updateWidgetUI({totalTokens:raw.totalTokens,limit:budget,percentage:Math.min(100,raw.totalTokens/budget*100),
+        modelSlug:raw.modelSlug.slice(0,100),breakdown,source:'Network SSE Stream'});
     }
   });
 

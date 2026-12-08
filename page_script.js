@@ -4,39 +4,24 @@
 
   console.log('[ChatGPT Token Tracker] Injected into MAIN world context.');
 
-  const MODEL_CONTEXT_LIMITS = {
-    'gpt-5-6-thinking': 200000,
-    'gpt-5': 200000,
-    'o1': 200000,
-    'o1-preview': 128000,
-    'o1-mini': 128000,
-    'o3-mini': 200000,
-    'gpt-4o': 128000,
-    'gpt-4o-mini': 128000,
-    'gpt-4-turbo': 128000,
-    'gpt-4': 8192,
-    'gpt-3.5-turbo': 16384,
-    'default': 128000
-  };
+  // No verified ChatGPT context capacities: use an explicitly configured budget.
+  let budget = 128000; // illustrative default, not a measured model limit
+  let lastSnapshot = null;
+  window.addEventListener('message', event => {
+    if (event.source !== window || event.origin !== location.origin ||
+        event.data?.type !== 'CWM_BUDGET') return;
+    const value = event.data.budget;
+    if (!Number.isSafeInteger(value) || value < 1000 || value > 10000000) return;
+    budget = value;
+    if (lastSnapshot) dispatchTokenUpdate(lastSnapshot.textByRole, lastSnapshot.modelSlug);
+  });
 
-  function estimateTokens(text) {
-    if (!text || typeof text !== 'string') return 0;
-    const words = text.match(/\w+/g) || [];
-    const nonWords = text.match(/[^\w\s]+/g) || [];
-    const estimated = Math.ceil(words.length * 1.3 + nonWords.length * 1.1 + (text.length * 0.05));
-    return Math.max(0, Math.round(estimated));
-  }
+  const estimateTokens = globalThis.__cwmEstimate;
 
-  function getContextLimit(modelSlug) {
-    if (!modelSlug) return MODEL_CONTEXT_LIMITS['default'];
-    const slug = modelSlug.toLowerCase();
-    for (const [key, limit] of Object.entries(MODEL_CONTEXT_LIMITS)) {
-      if (slug.includes(key)) return limit;
-    }
-    return MODEL_CONTEXT_LIMITS['default'];
-  }
+  function getContextLimit() { return budget; }
 
   function dispatchTokenUpdate(textByRole, modelSlug) {
+    lastSnapshot = {textByRole, modelSlug};
     let totalTokens = 0;
     const breakdown = {};
 
@@ -66,7 +51,7 @@
           updatedAt: new Date().toISOString()
         }
       },
-      '*'
+      location.origin
     );
   }
 
@@ -129,7 +114,7 @@
     const mapping = jsonObj.mapping;
     if (!mapping || typeof mapping !== 'object') return;
 
-    let modelSlug = jsonObj.default_model_slug || 'gpt-4o';
+    let modelSlug = jsonObj.default_model_slug || 'unknown';
     const textByRole = {
       user: '',
       assistant: '',
@@ -168,7 +153,7 @@
   }
 
   function processStreamText(fullText) {
-    let modelSlug = 'gpt-4o';
+    let modelSlug = lastSnapshot?.modelSlug || 'unknown';
     const textByRole = {
       user: '',
       assistant: '',
@@ -245,9 +230,15 @@
       }
     }
 
-    dispatchTokenUpdate(textByRole, modelSlug);
+    // The stream only contains a delta, not the complete history.
+    // Avoid claiming a full-conversation count from this partial payload.
+    if (!streamBase) return;
+    const merged = {};
+    for (const role of Object.keys(textByRole)) merged[role] = streamBase.textByRole[role] + '\n' + textByRole[role];
+    dispatchTokenUpdate(merged, modelSlug);
   }
 
+  let streamBase = null;
   function handleStreamReader(streamReader) {
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
@@ -282,8 +273,15 @@
 
     try {
       const targetUrl = response.url || (typeof args[0] === 'string' ? args[0] : args[0]?.url || '');
-      if (shouldIntercept(targetUrl)) {
-        console.log('[ChatGPT Token Tracker] Target conversation fetch intercepted:', targetUrl);
+      const parsed = new URL(targetUrl, location.href);
+      if (parsed.origin !== location.origin) return response;
+      if (parsed.pathname === '/backend-api/conversation' &&
+          response.headers.get('content-type')?.includes('text/event-stream') &&
+          response.body && lastSnapshot) {
+        streamBase = lastSnapshot;
+        handleStreamReader(response.clone().body.getReader());
+      } else if (shouldIntercept(targetUrl)) {
+        // Do not log conversation identifiers.
 
         response.clone().json().then(json => {
           processJsonMapping(json);

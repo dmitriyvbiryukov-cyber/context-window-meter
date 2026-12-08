@@ -71,3 +71,7 @@ for s in 16 48 128; do rsvg-convert -w $s -h $s icons/icon.svg -o icons/icon$s.p
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Local fork 1.1.0 (experimental)
+
+See CHANGELOG.md. The percentage is an approximate fraction of a configurable working budget, not the server's actual context usage. Open the meter and choose Set budget. Unicode-aware heuristic only; no BPE tokenizer yet. SSE updates are experimental and require browser verification. No extra permissions or remote code.
