@@ -8,7 +8,15 @@ const projectRoot = path.resolve(__dirname, '..');
 
 function runScript(filename, globals) {
   const source = fs.readFileSync(path.join(projectRoot, filename), 'utf8');
-  vm.runInNewContext(source, globals, { filename });
+  // Match manifest injection order and provide browser APIs in one VM realm.
+  globals.window.addEventListener ??= () => {};
+  Object.assign(globals, {
+    URL, TextEncoder, TextDecoder,
+    location: { origin: 'https://chatgpt.com', href: 'https://chatgpt.com/' }
+  });
+  const context = vm.createContext(globals);
+  vm.runInContext(fs.readFileSync(path.join(projectRoot, 'estimate.js'), 'utf8'), context, {filename: 'estimate.js'});
+  vm.runInContext(source, context, { filename });
 }
 
 function waitForStreams() {
@@ -66,7 +74,7 @@ test('parses the conversation detail JSON response instead of resume SSE', async
   assert.equal(typeof usage.breakdown.system, 'number');
   assert.ok(usage.breakdown.tool > 0, 'expected tool content');
   assert.ok(usage.breakdown.thought > 0, 'expected reasoning content');
-  assert.equal(usage.limit, 200000);
+  assert.equal(usage.limit, 128000, 'default working budget, not model capacity');
 });
 
 test('counts only active-branch content across conversation JSON schemas', async () => {
