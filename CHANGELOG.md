@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.5 — development preview
+- Integrate bounded manual history loader and compact overview/details popup.
+- Prioritize composer selection; add visible error and copy fallback.
+- English/Russian factory prompts follow locale; preserve custom prompts.
+- Align product name and documentation; include MIT license in ZIP.
+- Browser validation, security review, BPE and automatic refresh remain pending.
+
 ## 1.3.3 — development preview
 - Show conversation and extended-history estimates together.
 - Add category explanations, appearance options and consistent warning colors.

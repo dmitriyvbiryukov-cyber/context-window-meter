@@ -1,10 +1,10 @@
-# Context Window Meter
+# Context Window Meter for ChatGPT
 
 **Monitor conversation growth. Preserve working state. Move to a fresh chat before your working budget is exhausted.**
 
-An independent, local-first Chrome extension for ChatGPT Web. Based on the original MIT-licensed [Context Window Meter](https://github.com/joostmbakker/context-window-meter), with a redesigned interface, history collection, configurable budgets and checkpoint/handoff workflows.
+An independent, local-first Chrome extension for ChatGPT Web.
 
-> Development preview (v1.3.3). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
+> Development preview (v1.3.5). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
 
 ## Why use it?
 
@@ -17,8 +17,8 @@ It does **not** measure the model's actual server-side context window, detect co
 - Native toolbar badge and popup; no floating overlay on the chat.
 - Two estimated token counts: conversation (user and assistant messages, including available assistant tool calls) and extended history (including available tool results and service text).
 - Configurable working budget, individual model overrides, summary and handoff thresholds.
-- Passive collection of conversation history and earlier pages as ChatGPT loads them; message-ID deduplication and partial-history indicator.
-- Editable Summary and Handoff prompts. Summary requests numbered checkpoints; Handoff requests a self-contained transfer package. Insertion is best effort, preserves drafts by design, and never submits a message automatically. If insertion fails, copy the template from settings.
+- Passive collection and bounded, user-requested loading of earlier history pages; message-ID deduplication and partial-history indicator.
+- Editable Summary and Handoff prompts. Summary requests numbered checkpoints; Handoff requests a self-contained transfer package. Insertion is best effort, preserves drafts by design, and never submits a message automatically. If insertion fails, use the copy fallback. Factory prompts follow the UI language; customized prompts remain unchanged.
 - Russian and English UI, browser-language detection, manual language selection, light/dark/system appearance.
 - Local settings persistence. No developer backend, analytics, advertising or third-party telemetry.
 
@@ -39,7 +39,7 @@ After updating the source, reload the extension in Chrome and refresh the ChatGP
 
 The percentage is estimated text tokens divided by your configured working budget, not the percentage of an actual context window. The default 128,000-token budget is illustrative. Values can exceed 100%.
 
-A tilde (~) indicates incomplete history. Scroll upward in the conversation to collect earlier pages. Refresh display reads the current snapshot; it does not fetch history. Reload the page to obtain a new baseline.
+A tilde (~) indicates incomplete history. Use Load history to request earlier pages sequentially (up to 20 pages or 60 seconds per run), or scroll upward manually. You can stop and resume. Refresh display reads the current snapshot; it does not fetch history. Reload the page to obtain a new baseline.
 
 The conversation metric excludes tool results but can include assistant service messages. Extended history includes available tool output. Neither metric accounts precisely for server-side selection, summarization, hidden context, images, files or output reserves.
 
@@ -54,6 +54,8 @@ Manifest V3, plain JavaScript, HTML and CSS, Node.js built-in test runner. No ru
 | File | Responsibility |
 | --- | --- |
 | page_script.js | Observe same-origin conversation JSON responses, normalize legacy mapping and flat messages, count loaded pages |
+| history-loader.js | Bounded sequential history loading |
+| composer.js | Primary editor selection and template insertion |
 | estimate.js | Local Unicode-aware token heuristic, not BPE |
 | content.js | Validate metric messages and insert user-selected templates into the composer |
 | background.js | Per-tab toolbar badge |
@@ -77,7 +79,7 @@ Never commit raw conversation captures, credentials or account metadata. Use syn
 
 ## Roadmap
 
-Bounded, user-triggered history loading; compact overview/details UI; reliable template insertion and copy fallback; automatic refresh after responses; local BPE tokenization; evidence-based model budget profiles. These are not claims about the current release.
+Browser validation of bounded history loading and template insertion; automatic refresh after responses; local BPE tokenization; evidence-based model budget profiles. These are not claims about the current release.
 
 ## Privacy and license
 

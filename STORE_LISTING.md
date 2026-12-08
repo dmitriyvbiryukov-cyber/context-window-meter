@@ -3,7 +3,7 @@
 Not submitted. Update against the final tested release before publishing.
 
 ## Name
-Context Window Meter
+Context Window Meter for ChatGPT
 
 ## Short description
 Estimate ChatGPT conversation growth, set working budgets, and prepare summaries and handoffs locally.
