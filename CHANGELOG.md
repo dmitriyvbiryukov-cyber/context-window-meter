@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1 — release candidate
+- Add settled-response observation as a fallback for changed native stop controls.
+- Retry an unchanged recent-history snapshot once after a short delay.
+- Refresh data requests the recent history without F5.
+- Browser verification pending.
+
 ## 1.4.0 — release candidate
 - Best-effort bounded post-response refresh, with stale-data warning on failure.
 - Product focus: practical checkpoint and handoff reminders, not precision token measurement.

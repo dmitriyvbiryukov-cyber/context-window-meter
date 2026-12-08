@@ -1,6 +1,6 @@
 # Privacy Policy — Context Window Meter
 
-Last updated: December 8, 2026. Applies to release candidate v1.4.0.
+Last updated: December 8, 2026. Applies to release candidate v1.4.1.
 
 ## Purpose
 
@@ -18,7 +18,7 @@ When requested, the extension attempts to insert a selected template into the Ch
 
 ## Network and third parties
 
-This version passively observes ChatGPT's existing history requests. Its manual Load history feature requests earlier pages from the same ChatGPT conversation endpoint, using the original request's headers and credentials mode in page memory. A best-effort automatic refresh after generation requests the recent history from the same conversation endpoint. It does not expose authorization headers to the popup or persist them. The page-world command bridge is not a security boundary against scripts already running on ChatGPT. It has no developer-operated backend, analytics, advertising, remote code or telemetry, and does not send conversation content to the developer or third parties. Normal ChatGPT network activity is unaffected.
+This version passively observes ChatGPT's existing history requests. Its manual Load history feature requests earlier pages from the same ChatGPT conversation endpoint, using the original request's headers and credentials mode in page memory. A best-effort automatic refresh after generation, or a user-requested Refresh data action, requests recent history from the same conversation endpoint. Detection uses the generation control and an in-memory signature of the rendered assistant response; no response text or signature is sent across extension contexts. It does not expose authorization headers to the popup or persist them. The page-world command bridge is not a security boundary against scripts already running on ChatGPT. It has no developer-operated backend, analytics, advertising, remote code or telemetry, and does not send conversation content to the developer or third parties. Normal ChatGPT network activity is unaffected.
 
 ## Permissions
 

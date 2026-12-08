@@ -15,3 +15,5 @@ Object.assign(CWM_STRINGS,{"plan":["Тариф ChatGPT","ChatGPT plan"],"planUnk
 Object.assign(CWM_STRINGS,{"refreshStale":["Обновление не удалось; показаны прежние данные","Refresh failed; showing previous data"]});
 
 Object.assign(CWM_STRINGS,{"refresh":["Обновить данные","Refresh data"],"refreshHelp":["Запрашивает свежие последние сообщения текущего чата, без полной загрузки истории.","Requests recent messages of this chat without reloading all history."]});
+
+Object.assign(CWM_STRINGS,{"note":["Расширение оценивает доступный текст, а не активный контекст. Для ранних страниц используйте ручную загрузку или прокрутку. Обновить данные запрашивает последние сообщения. Шаблоны не отправляются автоматически.","Estimates accessible text, not active context. Load older pages manually or scroll upward. Refresh data requests recent messages. Templates are never submitted automatically."]});

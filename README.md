@@ -6,7 +6,7 @@ A practical reminder to create a checkpoint or prepare a handoff during long Cha
 
 An independent, local-first Chrome extension for ChatGPT Web.
 
-> Release candidate (v1.4.0). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
+> Release candidate (v1.4.1). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
 
 ## Why use it?
 
@@ -41,7 +41,7 @@ After updating the source, reload the extension in Chrome and refresh the ChatGP
 
 The percentage is estimated text tokens divided by your configured working budget, not the percentage of an actual context window. The fallback 128,000-token budget is illustrative. Select your ChatGPT plan in Settings to see published product-level total windows and use conservative suggested working budgets for recognized model identifiers. Individual overrides take precedence. Suggested budgets are heuristics, not empirically calibrated limits. Values can exceed 100%.
 
-A tilde (~) indicates incomplete history. Use Load history to request earlier pages sequentially (up to 20 pages or 60 seconds per run), or scroll upward manually. You can stop and resume. Refresh display reads the current snapshot; it does not fetch history. A best-effort refresh after generation requests the recent history, not every older page. Reload the page to obtain a new baseline if the display is stale.
+A tilde (~) indicates incomplete history. Use Load history to request earlier pages sequentially (up to 20 pages or 60 seconds per run), or scroll upward manually. You can stop and resume. Refresh data requests a bounded recent-history snapshot without reloading the page. A best-effort refresh after generation requests the recent history, not every older page. Reload the page to obtain a new baseline if the display is stale.
 
 The conversation metric excludes tool results but can include assistant service messages. Extended history includes available tool output. Neither metric accounts precisely for server-side selection, summarization, hidden context, images, files or output reserves.
 
@@ -81,7 +81,7 @@ Never commit raw conversation captures, credentials or account metadata. Use syn
 
 ## Release status
 
-Post-response refresh is implemented on a best-effort basis using the native generation control and a bounded request for the recent history. It requires browser acceptance testing. Exact BPE tokenization and persistent working memory are outside the first release. No commitment to implement them is made.
+Post-response refresh is implemented on a best-effort basis using the native generation control or a settled change in the rendered assistant response, followed by a bounded request for the recent history. It requires browser acceptance testing. Exact BPE tokenization and persistent working memory are outside the first release. No commitment to implement them is made.
 
 ## Privacy and license
 
