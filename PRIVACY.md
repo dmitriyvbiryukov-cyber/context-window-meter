@@ -1,57 +1,38 @@
-# Privacy Policy — Context Window Meter for ChatGPT
+# Privacy Policy — Context Window Meter
 
-_Last updated: 20 July 2026_
+Last updated: December 8, 2026. Applies to development preview v1.3.3.
 
-_Published copy: <https://joostmbakker.github.io/context-window-meter/> (`docs/index.md` — keep the two in sync)._
+## Purpose
 
-## Summary
+The extension estimates the size of accessible conversation history and helps users prepare checkpoints and handoffs in ChatGPT Web.
 
-This extension collects nothing, stores nothing, and sends nothing anywhere.
+## Data processing
 
-## What the extension does
+The extension operates on https://chatgpt.com/. It observes conversation responses already requested by the website, reads accessible message text and metadata, and computes estimated counts locally. It uses conversation/message identifiers temporarily to associate and deduplicate history, and model identifiers to select a working budget.
 
-The extension runs only on `https://chatgpt.com/*`. It wraps the page's own
-`fetch` function so it can read the conversation JSON that ChatGPT already
-loads, count the tokens in it, and display the total in a badge on the page.
+Conversation contents and per-message counts are processed in browser memory. The extension does not intentionally persist conversation text or message identifiers to disk. Aggregate counts are communicated between extension components to display the popup and toolbar badge.
 
-All of this happens in your browser tab, in memory, while the tab is open.
+The extension stores user preferences, model budget overrides, observed model identifiers, and editable Summary/Handoff templates in chrome.storage.local. These remain on the device until cleared, replaced or the extension is removed. Do not put credentials or sensitive personal information in reusable templates.
 
-## Data collection
+When requested, the extension attempts to insert a selected template into the ChatGPT composer. It does not automatically submit it. If the user subsequently sends the message, ChatGPT processes it under its own policies.
 
-The extension does **not**:
+## Network and third parties
 
-- transmit any data off your device, to the developer or to any third party
-- store conversation content on disk, in `chrome.storage`, in `localStorage`, or in cookies
-- use analytics, telemetry, tracking pixels, or advertising identifiers
-- read pages or requests on any site other than `chatgpt.com`
-- create a user account or ask for any personal information
-
-Conversation text is read to compute a token count and is discarded when the
-tab is closed or reloaded. Nothing persists between sessions.
+This version passively observes ChatGPT's existing history requests. It has no developer-operated backend, analytics, advertising, remote code or telemetry, and does not send conversation content to the developer or third parties. Normal ChatGPT network activity is unaffected. Future user-triggered history requests, if released, will be documented here before publication.
 
 ## Permissions
 
-- **Host permission `https://chatgpt.com/*`** — required to inject the counter
-  into ChatGPT pages and read the conversation payload the page has already
-  fetched. This is the only site the extension can access.
+- Access to https://chatgpt.com/*: required for history observation and user-requested composer insertion.
+- storage: required to persist local preferences, templates and model identifiers.
 
-The extension requests no other permissions.
+## User control
 
-## Third parties
+Edit or restore preferences in Settings. Remove the extension to remove its local extension storage. The extension does not delete conversation data stored by ChatGPT.
 
-None. There is no backend server associated with this extension.
-
-## Changes
-
-If this policy changes, the updated version will be published at this URL and
-the "last updated" date will change.
+The extension's handling of user data is intended to comply with the Chrome Web Store User Data Policy, including Limited Use requirements. This development policy must be checked against the final release and store disclosures before submission.
 
 ## Contact
 
-Questions about this policy can be raised as an issue on the
-[project repository](https://github.com/joostmbakker/context-window-meter/issues).
+Report privacy concerns through [GitHub Issues](https://github.com/dmitriyvbiryukov-cyber/context-window-meter/issues). Do not attach private conversation captures or secrets.
 
----
-
-_This extension is an independent project. It is not affiliated with,
-endorsed by, or sponsored by OpenAI. "ChatGPT" is a trademark of OpenAI._
+Independent project; not affiliated with OpenAI.

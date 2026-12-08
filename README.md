@@ -1,77 +1,84 @@
-# Context Window Meter for ChatGPT
+# Context Window Meter
 
-A Chrome extension (Manifest V3) that shows, in real time, how much of the model's context window your ChatGPT conversation is actually using — total tokens, the model's limit, the percentage, and a breakdown of what is filling it.
+**Monitor conversation growth. Preserve working state. Move to a fresh chat before your working budget is exhausted.**
 
-Everything runs locally in the tab. No data leaves your browser, nothing is stored, and the extension can only access `chatgpt.com`. See the [privacy policy](PRIVACY.md).
+An independent, local-first Chrome extension for ChatGPT Web. Based on the original MIT-licensed [Context Window Meter](https://github.com/joostmbakker/context-window-meter), with a redesigned interface, history collection, configurable budgets and checkpoint/handoff workflows.
 
-> Independent project — not affiliated with, endorsed by, or sponsored by OpenAI. "ChatGPT" is a trademark of OpenAI.
+> Development preview (v1.3.3). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
 
-## Why
+## Why use it?
 
-ChatGPT gives you no indication of how full the context window is. You find out by hitting the limit: the model starts forgetting the top of the conversation, or silently truncates a long document you pasted. This puts a number on it before that happens — and shows *which* part of the conversation is eating the budget, which is usually not the part you'd guess.
+Long AI conversations accumulate messages, search results and other tool output. Their saved history can become much larger than the context available to a model for a particular response. Context Window Meter helps you observe this growth and prepare a checkpoint or a handoff before continuing work.
 
-## Features
+It does **not** measure the model's actual server-side context window, detect compaction reliably, or guarantee that a model will retain earlier facts.
 
-- **Live token count** against the active model's context limit, as a percentage
-- **Category breakdown** — your messages, ChatGPT's replies, tool and search results, reasoning traces, and system instructions
-- **Follows ChatGPT's own theme** — inherits the site's CSS custom properties, so light/dark and typography match with no configuration
-- **Honest loading state** — the badge shows a skeleton until it has actually measured the conversation, so it never reports a `0%` it hasn't verified
-- **No configuration, no account, no network calls**
+## Current features
 
-## Install
+- Native toolbar badge and popup; no floating overlay on the chat.
+- Two estimated token counts: conversation (user and assistant messages, including available assistant tool calls) and extended history (including available tool results and service text).
+- Configurable working budget, individual model overrides, summary and handoff thresholds.
+- Passive collection of conversation history and earlier pages as ChatGPT loads them; message-ID deduplication and partial-history indicator.
+- Editable Summary and Handoff prompts. Summary requests numbered checkpoints; Handoff requests a self-contained transfer package. Insertion is best effort, preserves drafts by design, and never submits a message automatically. If insertion fails, copy the template from settings.
+- Russian and English UI, browser-language detection, manual language selection, light/dark/system appearance.
+- Local settings persistence. No developer backend, analytics, advertising or third-party telemetry.
 
-### From the Chrome Web Store
+## Install from source
 
-_Listing pending review — link will go here once published._
+```bash
+git clone https://github.com/dmitriyvbiryukov-cyber/context-window-meter.git
+cd context-window-meter
+git switch context-monitor-v1.1
+npm test
+```
 
-### From source
+Open `chrome://extensions/`, enable Developer mode, select Load unpacked, and choose the repository root. Pin the extension and reload ChatGPT.
 
-1. Clone this repository.
-2. Open `chrome://extensions/`.
-3. Enable **Developer mode** (top-right).
-4. Click **Load unpacked** and select the repository root.
-5. Open any conversation on `https://chatgpt.com/`.
+After updating the source, reload the extension in Chrome and refresh the ChatGPT page.
 
-## How it works
+## How to interpret the meter
 
-1. **Response interception** — a `MAIN`-world script wraps the page's own `fetch` so it can read the `/backend-api/conversation/{id}` JSON that ChatGPT already loads. No extra requests are made.
-2. **Branch walk** — the conversation is a tree, not a list. Only the active branch from the root to `current_node` counts toward the context window, so the parser walks that path and ignores edited-away siblings.
-3. **Token estimation** — subword BPE estimation across message categories, including content types that are easy to forget: reasoning traces, tool output, file search results, and the user profile / custom instructions block.
-4. **Badge** — a pill in the bottom-right, expanding on click into the category breakdown.
+The percentage is estimated text tokens divided by your configured working budget, not the percentage of an actual context window. The default 128,000-token budget is illustrative. Values can exceed 100%.
+
+A tilde (~) indicates incomplete history. Scroll upward in the conversation to collect earlier pages. Refresh display reads the current snapshot; it does not fetch history. Reload the page to obtain a new baseline.
+
+The conversation metric excludes tool results but can include assistant service messages. Extended history includes available tool output. Neither metric accounts precisely for server-side selection, summarization, hidden context, images, files or output reserves.
+
+Default warning thresholds are 50% for a summary and 70% for a handoff. These are configurable operational heuristics, not validated degradation thresholds.
+
+A Summary is a semantic checkpoint, not a server-side compaction command. A Handoff is a portable working-state document; files and tools may need to be reconnected in the next session.
+
+## Architecture and technology
+
+Manifest V3, plain JavaScript, HTML and CSS, Node.js built-in test runner. No runtime package dependencies.
+
+| File | Responsibility |
+| --- | --- |
+| page_script.js | Observe same-origin conversation JSON responses, normalize legacy mapping and flat messages, count loaded pages |
+| estimate.js | Local Unicode-aware token heuristic, not BPE |
+| content.js | Validate metric messages and insert user-selected templates into the composer |
+| background.js | Per-tab toolbar badge |
+| config.js | Working budgets, thresholds, default templates and local preferences |
+| popup.html / popup.js / popup.css | Native popup and presentation |
+| options.html / options.js | Settings |
+| i18n.js | Russian/English translations |
+
+The internal ChatGPT Web API is undocumented and subject to change. Compatibility is best effort.
 
 ## Development
 
 ```bash
-npm test              # node --test, no dependencies
-npm run package       # writes dist/extension.zip for store upload
+npm test
+npm run package
 ```
 
-Icons are generated from `icons/icon.svg`:
+The packaging command writes `dist/extension.zip`. Run tests and browser acceptance checks before publishing. See [release checklist](docs/release-checklist.md).
 
-```bash
-for s in 16 48 128; do rsvg-convert -w $s -h $s icons/icon.svg -o icons/icon$s.png; done
-```
+Never commit raw conversation captures, credentials or account metadata. Use synthetic fixtures. An existing inherited fixture is not required by the current tests and should be audited before a public release.
 
-### Styling
+## Roadmap
 
-`styles.css` is hand-written and needs no build step. It is scoped entirely to the two injected roots and inherits ChatGPT's own CSS custom properties (`--text-primary`, `--main-surface-primary`, `--border-light`, …), so the widget follows the site's theme and typeface with no JavaScript. Each `var()` carries a fallback in case OpenAI renames a token.
+Bounded, user-triggered history loading; compact overview/details UI; reliable template insertion and copy fallback; automatic refresh after responses; local BPE tokenization; evidence-based model budget profiles. These are not claims about the current release.
 
-### Test fixtures
+## Privacy and license
 
-`test/fixtures/conversation-sample.json` is a **scrubbed** capture. The graph structure, content types, and message sizes are real; all free text, URLs, and account fields are synthetic.
-
-**Never commit a raw capture from your own account.** A ChatGPT conversation response embeds your email address, user ID, avatar URL, and the full text of the conversation. `.gitignore` blocks the common filenames, but the safe habit is to scrub before the file ever enters the working tree.
-
-## Caveats
-
-- Token counts are **estimates**. BPE estimation without the real tokenizer lands close but not exact.
-- The extension depends on ChatGPT's internal response shape, which OpenAI can change without notice. If the badge stops updating, that is the likely cause.
-- Context limits are inferred from the model slug and may lag behind new model releases.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-## Local fork 1.1.0 (experimental)
-
-See CHANGELOG.md. The percentage is an approximate fraction of a configurable working budget, not the server's actual context usage. Open the meter and choose Set budget. Unicode-aware heuristic only; no BPE tokenizer yet. SSE updates are experimental and require browser verification. No extra permissions or remote code.
+See [Privacy Policy](PRIVACY.md), [CHANGELOG](CHANGELOG.md) and [MIT License](LICENSE). Original copyright and attribution are retained. This is an independently developed derivative, not an official OpenAI product.

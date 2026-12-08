@@ -1,8 +1,27 @@
-# 1.1.0 — experimental
+# Changelog
 
-- Local Unicode-aware heuristic (not BPE; exact tokenizer deferred).
-- Configurable working budget; no unverified model-specific capacity claims.
-- Experimental SSE delta counting when a baseline exists; may double-count or become stale if the server stream changes.
-- Validate page messages, constrain origins and remove conversation URL logging.
-- No new runtime permissions or dependencies. Budget resets on reload.
-- Browser integration testing pending; do not rely on percentage as actual server context occupancy.
+## 1.3.3 — development preview
+- Show conversation and extended-history estimates together.
+- Add category explanations, appearance options and consistent warning colors.
+- Keep partial-history markers separate from warning colors.
+
+## 1.3.2
+- Russian/English interface, local language preference, progress bars, readable model settings.
+- Expanded numbered Summary and Handoff templates.
+
+## 1.3.1
+- Fix initial history response invalidation on chat navigation.
+
+## 1.3.0
+- Passive flat messages and legacy mapping support, page aggregation and deduplication.
+- Local settings and composer template insertion (best effort).
+
+## 1.2.0–1.2.1
+- Native popup and toolbar badge replace floating overlay.
+- History-schema diagnostics.
+
+## 1.1.0
+- Unicode-aware heuristic, configurable working budget.
+- Experimental SSE exploration; subsequently disabled.
+
+All versions are development builds. Exact server context occupancy is not measured.
