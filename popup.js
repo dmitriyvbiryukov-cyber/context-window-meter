@@ -1,25 +1,31 @@
 const $=id=>document.getElementById(id);
-let tabId,path;
+let tabId,path,s,lang;
+const t=k=>cwmT(lang,k);
 async function render(){
+ s=await cwmSettings();lang=cwmLanguage(s);cwmTranslate(lang);$('mode').value=s.mode;
+ const fmt=n=>n.toLocaleString(lang==='ru'?'ru-RU':'en-US');
+ $('thresholds').textContent=s.warning+'% / '+s.handoff+'%';
  try{
-  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});tabId=tab.id;
-  const r=await chrome.tabs.sendMessage(tabId,{type:'CWM_GET'});path=r.path;
-  const s=await cwmSettings(),d=r.data;
-  $('status').textContent=r.stage;
-  $('total').textContent=d?d.totalTokens.toLocaleString()+' est. tokens':'?';
-  $('model').textContent=d?d.modelSlug:'';
-  const pct=d?100*d.totalTokens/cwmBudget(s,d.modelSlug):null;
-  $('pct').textContent=d?(d.complete?'':'Partial: ')+pct.toFixed(1)+'% of '+cwmBudget(s,d.modelSlug).toLocaleString()+' working budget'+(pct>=s.handoff?' — Handoff recommended':pct>=s.warning?' — Summary recommended':''):'No measurement';
-  $('roles').replaceChildren();if(d)for(const [k,v] of Object.entries(d.breakdown)){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v.toLocaleString();$('roles').append(dt,dd);}
-  $('age').textContent=d?d.messageCount+' messages · '+new Date(d.updatedAt).toLocaleTimeString():'';
-  await chrome.action.setBadgeText({tabId,text:pct===null?'?':!d.complete?'~'+Math.min(999,Math.round(pct)):Math.min(999,Math.round(pct))+'%'});
-  await chrome.action.setBadgeBackgroundColor({tabId,color:pct===null||!d.complete?'#64748b':pct>=s.handoff?'#b91c1c':pct>=s.warning?'#b7791f':'#15803d'});
- }catch{$('status').textContent='Collector unavailable. Reload the ChatGPT tab.';}
+ const [tab]=await chrome.tabs.query({active:true,currentWindow:true});tabId=tab.id;
+ const r=await chrome.tabs.sendMessage(tabId,{type:'CWM_GET'});path=r.path;
+ const d=r.data,m=cwmMetric(s,d);
+ $('status').textContent=t(d?(d.complete?'complete':'partial'):'waiting');
+ $('model').textContent=d?.modelSlug||'';
+ $('total').textContent=m?fmt(m.n):'?';
+ $('pct').textContent=m?(d.complete?'':'~')+fmt(Math.round(m.pct*10)/10)+'% · '+t('budget')+': '+fmt(m.budget):t('unknown');
+ $('fill').style.width=m?Math.min(100,m.pct)+'%':'0%';$('fill').style.background=m?.color||'#64748b';
+ $('track').setAttribute('aria-valuenow',String(m?Math.min(100,m.pct):0));
+ $('recommend').textContent=m?t(m.pct>=s.handoff?'critical':m.pct>=s.warning?'warn':'normal'):'';
+ $('roles').replaceChildren();if(d)for(const [k,v] of Object.entries(d.breakdown)){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=t(k);dd.textContent=fmt(v);$('roles').append(dt,dd);}
+ $('age').textContent=d?fmt(d.messageCount)+' '+t('messages')+' · '+new Date(d.updatedAt).toLocaleTimeString(lang):'';
+ await chrome.action.setBadgeText({tabId,text:m?.badge||'?'});
+ await chrome.action.setBadgeBackgroundColor({tabId,color:m?.color||'#64748b'});
+ }catch{path=null;$('status').textContent=t('unavailable');$('total').textContent='?';$('pct').textContent=t('unknown');$('model').textContent='';$('roles').replaceChildren();$('fill').style.width='0%';$('recommend').textContent='';$('age').textContent='';}
 }
+$('mode').onchange=async()=>{const settings=await cwmSettings();await chrome.storage.local.set({settings:{...settings,mode:$('mode').value}});await render();};
 $('refresh').onclick=render;$('options').onclick=()=>chrome.runtime.openOptionsPage();
 async function insert(key){
- try{const s=await cwmSettings();const r=await chrome.tabs.sendMessage(tabId,{type:'CWM_INSERT',path,text:s[key]});if(r.ok)window.close();else $('notice').textContent=r.error;}
- catch{$('notice').textContent='Could not insert. Copy the template from Settings.';}
+ try{const settings=await cwmSettings();const r=await chrome.tabs.sendMessage(tabId,{type:'CWM_INSERT',path,text:settings[key]});if(r.ok)window.close();else $('notice').textContent=t({'Template already present':'duplicate','Composer unavailable or ambiguous':'composer','Chat changed or invalid template':'changed'}[r.error]||'insertError');}
+ catch{$('notice').textContent=t('insertError');}
 }
-$('summary').onclick=()=>insert('summary');$('handoff').onclick=()=>insert('handoffPrompt');
-render();
+$('summary').onclick=()=>insert('summary');$('handoff').onclick=()=>insert('handoffPrompt');render();

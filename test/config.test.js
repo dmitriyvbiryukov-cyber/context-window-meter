@@ -1,0 +1,6 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+function context(saved={}){const c=vm.createContext({chrome:{storage:{local:{get:async()=>({settings:saved})}},i18n:{getUILanguage:()=> 'ru-RU'}}});vm.runInContext(src('config.js'),c);vm.runInContext(src('i18n.js'),c);return c;}
+test('selected metric and badge use the same ratio',()=>{const c=context(),d={totalTokens:260138,breakdown:{user:5211,assistant:44515},modelSlug:'gpt-test',complete:false};const all=c.cwmMetric(c.CWM_DEFAULTS,d),dialogue=c.cwmMetric({...c.CWM_DEFAULTS,mode:'dialogue'},d);assert.equal(all.badge,'~203%');assert.equal(dialogue.badge,'~39%');assert.equal(dialogue.n,49726);});
+test('custom template and model override survive upgrade',async()=>{const c=context({summary:'custom',models:{test:64000}});const s=await c.cwmSettings();assert.equal(s.summary,'custom');assert.equal(c.cwmBudget(s,'test'),64000);assert.equal(c.cwmBudget(s,'other'),128000);});
+test('Russian locale and manual English override',()=>{const c=context();assert.equal(c.cwmLanguage({locale:'auto'}),'ru');assert.equal(c.cwmLanguage({locale:'en'}),'en');assert.equal(c.cwmT('ru','settings'),'Настройки');});
