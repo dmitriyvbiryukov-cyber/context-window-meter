@@ -6,7 +6,8 @@
  const original=window.fetch;
  let state=null, generation=0;
  const chat=()=>location.pathname.match(/\/c\/([^/]+)\/?$/)?.[1]||null;
- function reset(){const id=chat();if(state?.id!==id){state=null;generation++;}return id;}
+ let activeChatId=chat();
+ function reset(){const id=chat();if(activeChatId!==id){activeChatId=id;state=null;generation++;}return id;}
  function emit(stage,data=null){
   window.postMessage({type:'CWM_HISTORY',chatId:chat(),stage,data},location.origin);
  }

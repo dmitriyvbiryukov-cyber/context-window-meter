@@ -5,7 +5,7 @@ function harness(pages){
  const window={fetch:async()=>new Response(JSON.stringify(pages.shift())),postMessage:m=>events.push(m)};
  const ctx=vm.createContext({window,location,URL,Response,TextEncoder});
  vm.runInContext(src('estimate.js'),ctx);vm.runInContext(src('page_script.js'),ctx);
- return {events,location,async get(s=''){await window.fetch('/backend-api/conversations/chat-a'+s);await new Promise(r=>setTimeout(r,25));return events.at(-1)?.data;}};
+ return {events,location,async get(s=''){await window.fetch('/backend-api/conversations/'+location.pathname.split('/').at(-1)+s);await new Promise(r=>setTimeout(r,25));return events.at(-1)?.data;}};
 }
 const m=(id,role='user')=>({id,author:{role},content:{parts:['Пример сообщения']}});
 test('flat pages are deduplicated and completeness follows server cursor',async()=>{
@@ -21,6 +21,12 @@ test('late response for previous chat is discarded',async()=>{
  const h=harness([{messages:[m('a')],page_info:{has_previous_page:false}}]);const promise=h.get();h.location.pathname='/c/chat-b';await promise;assert.equal(h.events.length,0);
 });
 test('no text is posted across worlds',async()=>{
- const h=harness([{messages:[m('a')],page_info:{has_previous_page:false}}]);await h.get();assert.doesNotMatch(JSON.stringify(h.events),/Пример сообщения/);
+ const h=harness([{messages:[m('a')],page_info:{has_previous_page:false}}]);const d=await h.get();assert.ok(d?.totalTokens>0);assert.doesNotMatch(JSON.stringify(h.events),/Пример сообщения/);
 });
 test('native popup and local settings',()=>{const m=JSON.parse(src('manifest.json'));assert.equal(m.action.default_popup,'popup.html');assert.equal(m.options_page,'options.html');assert.deepEqual(m.permissions,['storage']);assert.ok(m.content_scripts.every(s=>!s.css));});
+test('first response after switching chats is accepted',async()=>{
+ const h=harness([{messages:[m('a')],page_info:{has_previous_page:false}},{messages:[m('b')],page_info:{has_previous_page:false}}]);
+ assert.ok((await h.get()).totalTokens>0);
+ h.location.pathname='/c/chat-b';h.location.href='https://chatgpt.com/c/chat-b';
+ const d=await h.get();assert.equal(h.events.at(-1).chatId,'chat-b');assert.equal(d.messageCount,1);
+});
