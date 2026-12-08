@@ -75,6 +75,12 @@ test('parses the conversation detail JSON response instead of resume SSE', async
   assert.ok(usage.breakdown.tool > 0, 'expected tool content');
   assert.ok(usage.breakdown.thought > 0, 'expected reasoning content');
   assert.equal(usage.limit, 128000, 'default working budget, not model capacity');
+
+  const before = updates.length;
+  await window.fetch('https://chatgpt.com/backend-api/conversations/6a5e4247-f128-83eb-a52b-e956275dcc0d');
+  await waitForStreams();
+  assert.equal(updates.length, before + 1, 'plural endpoint must be parsed');
+  assert.equal(updates.at(-1).totalTokens, usage.totalTokens);
 });
 
 test('counts only active-branch content across conversation JSON schemas', async () => {

@@ -263,7 +263,7 @@
 
   function shouldIntercept(url) {
     if (!url || typeof url !== 'string') return false;
-    return /^(?:https?:\/\/[^/]+)?\/backend-api\/conversation\/[^/?#]+\/?(?:[?#].*)?$/.test(url);
+    return /^(?:https?:\/\/[^/]+)?\/backend-api\/conversations?\/[^/?#]+\/?(?:[?#].*)?$/.test(url);
   }
 
   // Intercept fetch
