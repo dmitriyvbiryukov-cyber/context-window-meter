@@ -5,19 +5,19 @@ function row(model='',budget=''){
  const r=document.createElement('div');r.className='modelrow';
  const name=document.createElement('input');name.value=model;name.placeholder=t('model');name.setAttribute('aria-label',t('model'));
  const n=document.createElement('input');n.type='number';n.min=1000;n.max=10000000;n.value=budget;n.placeholder=t('modelBudget');n.title=t('modelBudget');n.setAttribute('aria-label',t('modelBudget'));
- const del=document.createElement('button');del.textContent=t('remove');del.onclick=()=>r.remove();
- r.append(name,n,del);$('models').append(r);
+ const del=document.createElement('button');del.textContent=t('remove');del.onclick=()=>{r.remove();$('noModels').hidden=$('models').children.length>0;}
+ r.append(name,n,del);$('models').append(r);$('noModels').hidden=true;
 }
-function translate(){lang=cwmLanguage({locale:$('locale').value});cwmTranslate(lang);for(const r of $('models').children){r.children[0].placeholder=t('model');r.children[1].placeholder=t('modelBudget');r.children[1].title=t('modelBudget');r.children[2].textContent=t('remove');}}
-function fill(s){for(const k of ['budget','warning','handoff','summary','handoffPrompt','locale'])$(k).value=s[k];translate();$('models').replaceChildren();for(const k of new Set([...Object.keys(s.models),...observed]))row(k,s.models[k]??'');}
+function translate(){lang=cwmLanguage({locale:$('locale').value});cwmTranslate(lang);cwmTheme({theme:$('theme').value});for(const r of $('models').children){r.children[0].placeholder=t('model');r.children[1].placeholder=t('modelBudget');r.children[1].title=t('modelBudget');r.children[2].textContent=t('remove');}}
+function fill(s){for(const k of ['budget','warning','handoff','summary','handoffPrompt','locale','theme'])$(k).value=s[k];translate();$('models').replaceChildren();$('noModels').hidden=false;for(const k of new Set([...Object.keys(s.models),...observed]))row(k,s.models[k]??'');}
 (async()=>{base=await cwmSettings();const x=await chrome.storage.local.get('observedModels');observed=Array.isArray(x.observedModels)?x.observedModels:[];fill(base);})();
-$('locale').onchange=translate;$('add').onclick=()=>row();
+$('locale').onchange=translate;$('theme').onchange=translate;$('add').onclick=()=>row();
 $('reset').onclick=()=>{fill(CWM_DEFAULTS);$('status').textContent=t('resetNotice');};
 $('save').onclick=async()=>{
  try{
  const models=Object.create(null),seen=new Set(),valid=n=>Number.isSafeInteger(n)&&n>=1000&&n<=10000000;
  for(const r of $('models').children){const k=r.children[0].value.trim(),v=r.children[1].value;if(!k&&!v)continue;if(!k||k.length>100||seen.has(k)||v&&!valid(Number(v)))throw Error();seen.add(k);if(v)models[k]=Number(v);}
- const s={...(await cwmSettings()),budget:Number($('budget').value),warning:Number($('warning').value),handoff:Number($('handoff').value),models,locale:$('locale').value,summary:$('summary').value,handoffPrompt:$('handoffPrompt').value};
+ const s={...(await cwmSettings()),budget:Number($('budget').value),warning:Number($('warning').value),handoff:Number($('handoff').value),models,locale:$('locale').value,theme:$('theme').value,summary:$('summary').value,handoffPrompt:$('handoffPrompt').value};
  if(!valid(s.budget)||!Number.isInteger(s.warning)||!Number.isInteger(s.handoff)||s.warning<1||s.handoff>100||s.warning>=s.handoff||[s.summary,s.handoffPrompt].some(v=>!v.trim()||v.length>50000))throw Error();
  await chrome.storage.local.set({settings:s});$('status').textContent=t('saved');
  }catch{$('status').textContent=t('invalid');}
