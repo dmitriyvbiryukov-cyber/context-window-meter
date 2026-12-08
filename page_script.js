@@ -71,11 +71,12 @@
   snapshot();return true;
  }
  function stale(id){window.postMessage({type:'CWM_REFRESH_STATUS',chatId:id,status:'stale'},location.origin);}
- async function refresh(){
+ async function refresh(retry=false){
   const id=reset(),epoch=generation,serial=detailSerial,template=requestContext?.request;
   if(!id||!template||!state||refreshJob||loader?.isLoading()){if(id)stale(id);return;}
   if(lastRefresh&&Date.now()-lastRefresh<5000){stale(id);return;}
   lastRefresh=Date.now();
+  const previousHead=state.head,previousCount=state.records.size;
   const controller=new AbortController();refreshJob=controller;
   const timer=setTimeout(()=>controller.abort(),12000);
   try{
@@ -89,6 +90,10 @@
    const j=await globalThis.cwmReadHistoryJson(response,8*1024*1024);
    if(reset()!==id||epoch!==generation||serial!==detailSerial)return;
    if(controller.signal.aborted||!ingest(j,id,false,null,true))throw Error('schema');
+   if(!retry&&state.head===previousHead&&state.records.size===previousCount){
+    clearTimeout(refreshTimer);
+    refreshTimer=setTimeout(()=>{if(reset()===id&&epoch===generation&&serial===detailSerial)refresh(true);},5500);
+   }
   }catch{if(reset()===id&&epoch===generation)stale(id);}
   finally{clearTimeout(timer);if(refreshJob===controller)refreshJob=null;}
  }
@@ -96,7 +101,8 @@
   clearTimeout(refreshTimer);
   const id=reset(),epoch=generation;
   if(!id)return;
-  refreshTimer=setTimeout(()=>{if(reset()===id&&epoch===generation)refresh();},1600);
+  const delay=Math.max(1600,5000-(Date.now()-lastRefresh));
+  refreshTimer=setTimeout(()=>{if(reset()===id&&epoch===generation)refresh();},delay);
  }
  loader=globalThis.cwmCreateLoader({
   getState:()=>state,origin:location.origin,getChat:reset,ingest,
@@ -111,7 +117,7 @@
  });
  window.addEventListener?.('message',e=>{
   if(e.source!==window||e.origin!==location.origin||!chat()||e.data?.chatId!==chat())return;
-  if(e.data.type==='CWM_RESPONSE_DONE'){queueRefresh();return;}
+  if(e.data.type==='CWM_RESPONSE_DONE'||e.data.type==='CWM_REFRESH_NOW'){queueRefresh();return;}
   if(e.data.type!=='CWM_MANUAL_LOAD')return;
   reset();
   if(e.data.action==='stop')loader.stop();

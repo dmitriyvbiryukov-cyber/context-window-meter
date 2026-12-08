@@ -1,8 +1,8 @@
 (function(){
- let wasGenerating=false,stale=false,load={status:'idle',pages:0,reason:''},current=null,stage='Waiting for history response',path=location.pathname;
+ let stale=false,load={status:'idle',pages:0,reason:''},current=null,stage='Waiting for history response',path=location.pathname;
  const chat=()=>location.pathname.match(/\/c\/([^/]+)\/?$/)?.[1]||null;
  const send=()=>chrome.runtime.sendMessage({type:'CWM_STATE',data:current,stage}).catch(()=>{});
- function reset(){if(path!==location.pathname){path=location.pathname;wasGenerating=false;stale=false;load={status:'idle',pages:0,reason:''};current=null;stage='Waiting for history response';send();}}
+ function reset(){if(path!==location.pathname){path=location.pathname;stale=false;load={status:'idle',pages:0,reason:''};current=null;stage='Waiting for history response';send();}}
  window.addEventListener('message',e=>{
   if(e.source!==window||e.origin!==location.origin)return;
   reset();if(!chat()||e.data?.chatId!==chat())return;
@@ -22,6 +22,11 @@
  chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(sender.id!==chrome.runtime.id)return;
   if(msg.type==='CWM_GET'){reset();reply({data:current,stage,path,load,stale});}
+  if(msg.type==='CWM_REFRESH'){
+   reset();
+   if(msg.path!==path||!chat()){reply({ok:false});return;}
+   window.postMessage({type:'CWM_REFRESH_NOW',chatId:chat()},location.origin);reply({ok:true});
+  }
   if(msg.type==='CWM_LOAD'){
    reset();
    if(msg.path!==path||!chat()||!['start','stop'].includes(msg.action)){reply({ok:false});return;}
@@ -35,12 +40,11 @@
    try{reply(cwmInsertTemplate(el,msg.text));}catch{reply({ok:false,error:'Insertion not supported; copy template instead'});}
   }
  });
+ const observe=cwmGenerationObserver({notify:id=>window.postMessage({type:'CWM_RESPONSE_DONE',chatId:id},location.origin)});
  function observeGeneration(){
   reset();
-  if(!chat()){wasGenerating=false;return;}
-  const generating=!!document.querySelector('[data-testid="stop-button"],[data-testid="stop-generating-button"]');
-  if(wasGenerating&&!generating)window.postMessage({type:'CWM_RESPONSE_DONE',chatId:chat()},location.origin);
-  wasGenerating=generating;
+  if(document.hidden)return;
+  const id=chat();observe({chatId:id,...(id?cwmGenerationSample(document):{busy:false,signature:''})});
  }
- setInterval(observeGeneration,500);send();
+ setInterval(observeGeneration,750);send();
 })();

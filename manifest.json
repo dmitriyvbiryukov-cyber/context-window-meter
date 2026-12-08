@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Context Window Meter for ChatGPT",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Local estimate of conversation size, not actual server context occupancy.",
   "icons": {
     "16": "icons/icon16.png",
@@ -30,6 +30,7 @@
       ],
       "js": [
         "composer.js",
+        "generation-observer.js",
         "content.js"
       ],
       "run_at": "document_start"

@@ -31,7 +31,7 @@ async function render(){
  }catch{path=null;$('status').textContent=t('unavailable');for(const k of ['dialogue','all']){$(k+'Total').textContent='?';$(k+'Pct').textContent='?';$(k+'Fill').style.width='0%';}$('budgetLine').textContent=t('unknown');$('model').textContent='';$('roles').replaceChildren();$('recommend').textContent='';$('age').textContent='';$('load').disabled=true;}finally{busy=false;}
 }
 $('mode').onchange=async()=>{const settings=await cwmSettings();await chrome.storage.local.set({settings:{...settings,mode:$('mode').value}});await render();};
-$('refresh').onclick=render;$('options').onclick=()=>chrome.runtime.openOptionsPage();
+$('refresh').onclick=async()=>{try{clearError();const r=await chrome.tabs.sendMessage(tabId,{type:'CWM_REFRESH',path});if(!r.ok)throw Error();await render();}catch{error(t('refreshStale'));}};$('options').onclick=()=>chrome.runtime.openOptionsPage();
 $('load').onclick=async()=>{try{clearError();const r=await chrome.tabs.sendMessage(tabId,{type:'CWM_LOAD',path,action:loading?'stop':'start'});if(!r.ok)throw Error();await render();}catch{error(t('loadUnavailable'));}};
 async function insert(key){
  let template='';
