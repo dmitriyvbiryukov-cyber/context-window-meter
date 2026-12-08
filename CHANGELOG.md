@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.3 — visual release candidate
+- Adopt the approved Gauge icon and shared light/dark brand palette.
+- Improve focus indication, control contrast and compact typography.
+- Preserve metric calculations, thresholds, toolbar badge colors, localization and network behavior.
+- Visual and functional acceptance of this revision pending.
+
 ## 1.4.2 — release candidate
 - Recognize the observed Russian generation stop button and English Stop label without confusing dictation.
 - Preserve accumulated history on ordered overlapping refresh tails, including responses without current_node; disjoint tails remain partial.

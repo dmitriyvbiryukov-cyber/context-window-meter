@@ -6,7 +6,7 @@ A practical reminder to create a checkpoint or prepare a handoff during long Cha
 
 An independent, local-first Chrome extension for ChatGPT Web.
 
-> Release candidate (v1.4.2; 27 automated tests and primary browser scenarios passed). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
+> Visual release candidate (v1.4.3; v1.4.2 functional baseline: 27 automated tests passed; visual acceptance pending). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
 
 ## Why use it?
 
@@ -62,7 +62,7 @@ Manifest V3, plain JavaScript, HTML and CSS, Node.js built-in test runner. No ru
 | content.js | Validate metric messages and insert user-selected templates into the composer |
 | background.js | Per-tab toolbar badge |
 | config.js | Working budgets, thresholds, default templates and local preferences |
-| popup.html / popup.js / popup.css | Native popup and presentation |
+| popup.html / popup.js / popup.css / brand.css | Native popup, settings and shared brand presentation |
 | options.html / options.js | Settings |
 | i18n.js | Russian/English translations |
 
@@ -86,3 +86,7 @@ Post-response refresh is implemented on a best-effort basis using the native gen
 ## Privacy and license
 
 See [Privacy Policy](PRIVACY.md), [CHANGELOG](CHANGELOG.md) and [MIT License](LICENSE). Original copyright and attribution are retained. This is an independently developed derivative, not an official OpenAI product.
+
+## Visual identity
+
+Gauge icon and shared graphite/mint brand palette. See [Brand & UI Design System v1.0](docs/brand-ui-design-system.md). The design-only update preserves thresholds, metric calculation, settings, permissions and network behavior. Updated store screenshots must be captured from the actual installed extension.

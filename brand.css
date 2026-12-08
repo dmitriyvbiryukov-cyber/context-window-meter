@@ -1,0 +1,65 @@
+/* Brand & UI Design System v1.0 — presentation only. */
+:root {
+  color-scheme: light;
+  --bg: #F5F8F8; --surface: #FFFFFF; --text: #14232E;
+  --muted: #52646E; --border: #CFDADB; --track: #E1E9E9;
+  --accent: #087D68; --warning: #925500; --danger: #B42332;
+  --focus: #087D68; --control-border: #76888D;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #101A23; --surface: #14232E; --text: #F0FBF8;
+  --muted: #A9BBC4; --border: #435762; --track: #435762;
+  --accent: #35D6AD; --warning: #F0B45C; --danger: #FF818B;
+  --focus: #35D6AD; --control-border: #718892;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    color-scheme: dark;
+    --bg: #101A23; --surface: #14232E; --text: #F0FBF8;
+    --muted: #A9BBC4; --border: #435762; --track: #435762;
+    --accent: #35D6AD; --warning: #F0B45C; --danger: #FF818B;
+    --focus: #35D6AD; --control-border: #718892;
+  }
+}
+body { color: var(--text); background: var(--bg); font-family: system-ui, sans-serif; line-height: 1.4; }
+body.popup { width: 370px; }
+.compact { padding: 12px; font-size: 13px; }
+.compact h2 { font-size: 18px; line-height: 1.2; }
+.compact header h2 { min-width: 0; overflow-wrap: anywhere; }
+.compact header button { flex-shrink: 0; }
+button, select, input, textarea { color: var(--text); background: var(--surface); border: 1px solid var(--control-border); border-radius: 8px; }
+button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: .58; cursor: not-allowed; }
+:where(button, select, input, textarea, a, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+input[type=checkbox] { accent-color: var(--accent); }
+a { color: var(--accent); }
+small, .note { color: var(--muted); font-size: 12px; }
+.compact .mini { background: var(--surface); border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
+.compact .mini .row:nth-child(2) { font-size: 21px; line-height: 1.25; font-variant-numeric: tabular-nums; gap: 8px; }
+.compact .mini .row:nth-child(2) strong { min-width: 0; overflow-wrap: anywhere; }
+.compact .mini .track { height: 7px; background: var(--track); margin: 4px 0 0; }
+.fill { background: var(--muted); }
+.tabs { border-color: var(--border); margin: 8px 0; }
+.tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.tabs button[aria-selected=true] { border-bottom-color: var(--accent); color: var(--accent); font-weight: 650; }
+.compact button, .compact select { padding: 6px 8px; font-size: 12px; min-height: 30px; }
+.compact .help { padding: 0 2px; min-height: 0; border: 0; background: transparent; color: var(--muted); }
+.compact .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.compact .actions button { white-space: normal; overflow-wrap: anywhere; }
+.compact #mode { max-width: 62%; }
+.compact #status { min-width: 0; overflow-wrap: anywhere; }
+.compact #recommend { font-weight: 650; }
+.error { background: var(--surface); color: var(--text); border-color: var(--danger); border-left-color: var(--danger); border-radius: 8px; }
+.load-error { color: var(--danger); }
+.options { max-width: 820px; }
+.options label { font-weight: 600; }
+.options textarea { line-height: 1.5; }
+.options .modelrow { grid-template-columns: minmax(0, 1fr) minmax(100px, 155px) auto; }
+.options select, .options button { max-width: 100%; }
+.options .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 480px) {
+  .options { padding: 16px; }
+  .options .modelrow { grid-template-columns: minmax(0, 1fr) minmax(90px, 120px); }
+  .options .modelrow button { grid-column: 1 / -1; justify-self: start; }
+}

@@ -1,6 +1,8 @@
 const $=id=>document.getElementById(id);
 let tabId,path,s,lang,failedTemplate='',loading=false,busy=false;
 const t=k=>cwmT(lang,k);
+// Presentation mapping only: shared metric calculation and toolbar badge colors remain unchanged.
+const displayColor=color=>({'#15803d':'var(--accent)','#b7791f':'var(--warning)','#b91c1c':'var(--danger)'})[color]||'var(--muted)';
 function showTab(detail){$('overview').hidden=detail;$('details').hidden=!detail;$('overviewTab').setAttribute('aria-selected',String(!detail));$('detailsTab').setAttribute('aria-selected',String(detail));}
 $('overviewTab').onclick=()=>showTab(false);$('detailsTab').onclick=()=>showTab(true);
 function error(message,template=''){failedTemplate=template;$('notice').textContent=message;$('errorBox').hidden=false;$('copy').hidden=!template;}
@@ -20,11 +22,11 @@ async function render(){
  $('loadStatus').className=load.status==='error'?'note load-error':'note';
  $('status').textContent=t(r.stale?'refreshStale':d?(d.complete?'completeShort':'partialShort'):'waiting');$('status').title=t(d?(d.complete?'complete':'partial'):'waiting');
  $('model').textContent=d?.modelSlug||'';
- for(const k of ['dialogue','all']){const v=cwmMetric({...s,mode:k},d);$(k+'Total').textContent=v?fmt(v.n):'?';$(k+'Pct').textContent=v?(d.complete?'':'~')+fmt(Math.round(v.pct*10)/10)+'%':'?';$(k+'Fill').style.width=v?Math.min(100,v.pct)+'%':'0%';$(k+'Fill').style.background=v?.color||'#64748b';}
+ for(const k of ['dialogue','all']){const v=cwmMetric({...s,mode:k},d);$(k+'Total').textContent=v?fmt(v.n):'?';$(k+'Pct').textContent=v?(d.complete?'':'~')+fmt(Math.round(v.pct*10)/10)+'%':'?';$(k+'Fill').style.width=v?Math.min(100,v.pct)+'%':'0%';$(k+'Fill').style.background=displayColor(v?.color);}
  const ref=d?cwmReference(s,d.modelSlug):null;
  $('budgetLine').textContent=m?t('budget')+': '+fmt(m.budget)+(ref?.total?' · '+t('totalWindow')+': '+fmt(ref.total):''):t('unknown');
  $('budgetLine').title=t('referenceHelp');
- $('recommend').textContent=m?t(m.pct>=s.handoff?'critical':m.pct>=s.warning?'warn':'normal'):'';$('recommend').style.color=m?.color||'';
+ $('recommend').textContent=m?t(m.pct>=s.handoff?'critical':m.pct>=s.warning?'warn':'normal'):'';$('recommend').style.color=m?displayColor(m.color):'';
  $('roles').replaceChildren();if(d)for(const [k,v] of Object.entries(d.breakdown)){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=t(k)+' ⓘ';dt.title=t('help_'+k);dd.textContent=fmt(v);dd.title=t('help_'+k);$('roles').append(dt,dd);}
  $('age').textContent=d?fmt(d.messageCount)+' '+t('messages')+' · '+new Date(d.updatedAt).toLocaleTimeString(lang):'';
  await chrome.action.setBadgeText({tabId,text:m?.badge||'?'});await chrome.action.setBadgeBackgroundColor({tabId,color:m?.color||'#64748b'});
