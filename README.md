@@ -6,7 +6,7 @@ A practical reminder to create a checkpoint or prepare a handoff during long Cha
 
 An independent, local-first Chrome extension for ChatGPT Web.
 
-> Release candidate (v1.4.1). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
+> Release candidate (v1.4.2). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
 
 ## Why use it?
 

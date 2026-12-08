@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2 — release candidate
+- Recognize the observed Russian generation stop button and English Stop label without confusing dictation.
+- Preserve accumulated history on ordered overlapping refresh tails, including responses without current_node; disjoint tails remain partial.
+- Browser verification pending.
+
 ## 1.4.1 — release candidate
 - Add settled-response observation as a fallback for changed native stop controls.
 - Retry an unchanged recent-history snapshot once after a short delay.

@@ -30,13 +30,26 @@
  function ingest(j,id,older,before,appendOnly=false){
   if(!j||typeof j!=='object'||(j.conversation_id&&j.conversation_id!==id))return false;
   if(!Array.isArray(j.messages)&&(!j.mapping||typeof j.mapping!=='object'))return false;
-  const sameHead=!older&&Array.isArray(j.messages)&&state?.id===id&&state.head&&j.current_node===state.head&&j.messages.every(m=>state.records.has(m?.id));
-  // Retain older pages only if the overlapping prefix matches a suffix of the previous tail.
   const ids=Array.isArray(j.messages)?j.messages.map(m=>m?.id):[];
-  const pivot=ids.indexOf(state?.head);
   const oldTail=state?.tail||[];
-  const prefix=ids.slice(0,pivot+1);
-  const appended=appendOnly&&!older&&state?.id===id&&typeof state.head==='string'&&pivot>=0&&ids.indexOf(j.current_node)>pivot&&prefix.length<=oldTail.length&&prefix.every((v,i)=>v===oldTail[oldTail.length-prefix.length+i])&&ids.slice(pivot+1).every(v=>typeof v==='string'&&!state.records.has(v));
+  const validIds=ids.length>0&&ids.every(v=>typeof v==='string'&&v.length>0)&&new Set(ids).size===ids.length;
+  const sameChat=!older&&Array.isArray(j.messages)&&state?.id===id&&validIds;
+  const sameHead=sameChat&&state.head&&j.current_node===state.head&&ids.every(v=>state.records.has(v));
+  // Match a contiguous old suffix to the new prefix. No current_node is required.
+  // Never union disjoint pages or re-add known IDs beyond the overlap.
+  let overlap=0;
+  if(sameChat&&appendOnly&&oldTail.length){
+   const start=oldTail.indexOf(ids[0]);
+   if(start>=0){
+    const n=oldTail.length-start;
+    if(n<=ids.length&&oldTail.slice(start).every((v,i)=>v===ids[i]))overlap=n;
+   }
+  }
+  const minOverlap=Math.min(2,oldTail.length);
+  const oldHeadIndex=oldTail.indexOf(state?.head),newHeadIndex=ids.indexOf(j.current_node);
+  const headsCompatible=!state?.head||!j.current_node||state.head===j.current_node||(
+   oldHeadIndex>=oldTail.length-overlap&&newHeadIndex>=overlap);
+  const appended=sameChat&&appendOnly&&overlap>0&&overlap>=minOverlap&&headsCompatible&&ids.slice(overlap).every(v=>!state.records.has(v));
   const preserve=sameHead||appended;
   if(!older&&!preserve){
    loader?.stop('snapshot');

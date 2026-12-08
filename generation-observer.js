@@ -13,7 +13,7 @@ globalThis.cwmGenerationObserver=function({notify,now=()=>Date.now(),quietMs=350
  };
 };
 globalThis.cwmGenerationSample=function(doc){
- const busy=!!doc.querySelector('[data-testid="stop-button"],[data-testid="stop-generating-button"],button[aria-label="Stop generating"],button[aria-label="Stop streaming"],button[aria-label="Остановить генерацию"],button[aria-label="Остановить ответ"]');
+ const busy=!!doc.querySelector('[data-testid="stop-button"],[data-testid="stop-generating-button"],button[aria-label="Stop"],button[aria-label="Остановить"],button[aria-label="Stop generating"],button[aria-label="Stop streaming"],button[aria-label="Остановить генерацию"],button[aria-label="Остановить ответ"]');
  const messages=doc.querySelectorAll('[data-message-author-role="assistant"]');
  const last=messages[messages.length-1];
  const text=last?.textContent||'';

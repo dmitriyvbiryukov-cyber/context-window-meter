@@ -1,6 +1,6 @@
 # Privacy Policy — Context Window Meter
 
-Last updated: December 8, 2026. Applies to release candidate v1.4.1.
+Last updated: December 8, 2026. Applies to release candidate v1.4.2.
 
 ## Purpose
 
