@@ -31,7 +31,7 @@
       totalTokens += tokens;
     }
 
-    if (totalTokens === 0) return;
+    if (totalTokens === 0) { diagnostic('No countable text in JSON'); return; }
 
     const limit = getContextLimit(modelSlug);
     const percentage = Math.min(100, (totalTokens / limit) * 100);
@@ -48,7 +48,7 @@
           modelSlug,
           breakdown,
           charCount: Object.values(textByRole).reduce((a, b) => a + b.length, 0),
-          updatedAt: new Date().toISOString()
+          updatedAt: new Date().toISOString(), source: 'Conversation JSON / estimate'
         }
       },
       location.origin
@@ -112,7 +112,7 @@
   function processJsonMapping(jsonObj) {
     if (!jsonObj || typeof jsonObj !== 'object') return;
     const mapping = jsonObj.mapping;
-    if (!mapping || typeof mapping !== 'object') return;
+    if (!mapping || typeof mapping !== 'object') { diagnostic('Unsupported JSON schema', Object.keys(jsonObj).slice(0,30).filter(k=>/^[a-zA-Z_]{1,60}$/.test(k))); return; }
 
     let modelSlug = jsonObj.default_model_slug || 'unknown';
     const textByRole = {
@@ -266,6 +266,9 @@
     return /^(?:https?:\/\/[^/]+)?\/backend-api\/conversations?\/[^/?#]+\/?(?:[?#].*)?$/.test(url);
   }
 
+  function diagnostic(stage, keys = []) {
+    window.postMessage({type:'CWM_DIAG', stage, keys}, location.origin);
+  }
   // Intercept fetch
   const originalFetch = window.fetch;
   window.fetch = async function (...args) {
@@ -275,18 +278,18 @@
       const targetUrl = response.url || (typeof args[0] === 'string' ? args[0] : args[0]?.url || '');
       const parsed = new URL(targetUrl, location.href);
       if (parsed.origin !== location.origin) return response;
-      if (parsed.pathname === '/backend-api/conversation' &&
+      if (false && parsed.pathname === '/backend-api/conversation' &&
           response.headers.get('content-type')?.includes('text/event-stream') &&
           response.body && lastSnapshot) {
         streamBase = lastSnapshot;
         handleStreamReader(response.clone().body.getReader());
       } else if (shouldIntercept(targetUrl)) {
-        // Do not log conversation identifiers.
+        diagnostic('History response received');
 
         response.clone().json().then(json => {
           processJsonMapping(json);
         }).catch(err => {
-          console.error('[ChatGPT Token Tracker] Conversation JSON parse error:', err);
+          diagnostic('History response is not readable JSON');
         });
       }
     } catch (err) {

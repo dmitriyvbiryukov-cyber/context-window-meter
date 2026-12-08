@@ -23,18 +23,7 @@ function waitForStreams() {
   return new Promise(resolve => setTimeout(resolve, 20));
 }
 
-test('positions the token widget in the bottom-right corner', () => {
-  const css = fs.readFileSync(path.join(projectRoot, 'styles.css'), 'utf8');
-  const badgeRule = css.match(/\.gpt-token-badge \{([^}]*)\}/)?.[1] || '';
-  const detailsRule = css.match(/\.gpt-token-details-card \{([^}]*)\}/)?.[1] || '';
-
-  assert.match(badgeRule, /bottom:\s*1rem;/);
-  assert.match(badgeRule, /right:\s*4rem;/);
-  assert.doesNotMatch(badgeRule, /top:/);
-  assert.match(detailsRule, /bottom:\s*5rem;/);
-  assert.match(detailsRule, /right:\s*4rem;/);
-  assert.doesNotMatch(detailsRule, /top:/);
-});
+test('uses native popup without injected CSS',()=>{const m=JSON.parse(fs.readFileSync(path.join(projectRoot,'manifest.json'),'utf8'));assert.equal(m.action.default_popup,'popup.html');assert.ok(m.content_scripts.every(s=>!s.css));});
 
 test('parses the conversation detail JSON response instead of resume SSE', async () => {
   const responseBody = fs.readFileSync(
@@ -153,80 +142,4 @@ test('counts only active-branch content across conversation JSON schemas', async
   assert.equal(usage.breakdown.assistant, 0);
 });
 
-class FakeElement {
-  constructor(tagName) {
-    this.tagName = tagName;
-    this.children = [];
-    this.classList = { add() {}, remove() {} };
-    this.innerText = '';
-  }
-
-  appendChild(child) {
-    this.children.push(child);
-    return child;
-  }
-
-  addEventListener() {}
-  setAttribute() {}
-
-  contains(target) {
-    return target === this || this.children.some(child => child.contains(target));
-  }
-}
-
-test('ignores DOM mutations made by the tracker widget', () => {
-  let observer;
-  let fallbackLogs = 0;
-  const elements = new Map();
-  const body = new FakeElement('body');
-  const originalAppendChild = body.appendChild.bind(body);
-  body.appendChild = child => {
-    originalAppendChild(child);
-    if (child.id) elements.set(child.id, child);
-    return child;
-  };
-
-  const userMessage = new FakeElement('div');
-  userMessage.innerText = 'A message that should be counted once.';
-
-  const document = {
-    body,
-    readyState: 'complete',
-    createElement: tagName => new FakeElement(tagName),
-    getElementById: id => elements.get(id) || null,
-    addEventListener() {},
-    querySelectorAll(selector) {
-      if (selector === 'article') return [];
-      if (selector.includes('data-message-author-role="user"')) return [userMessage];
-      return [];
-    }
-  };
-  const window = { addEventListener() {} };
-  window.window = window;
-
-  class FakeMutationObserver {
-    constructor(callback) {
-      this.callback = callback;
-      observer = this;
-    }
-
-    observe() {}
-  }
-
-  runScript('content.js', {
-    window,
-    document,
-    MutationObserver: FakeMutationObserver,
-    Intl,
-    console: {
-      log(message) {
-        if (message.includes('DOM Scan Fallback')) fallbackLogs++;
-      }
-    }
-  });
-
-  assert.equal(fallbackLogs, 1);
-  const widget = elements.get('chatgpt-token-usage-badge');
-  observer.callback([{ type: 'childList', target: widget }]);
-  assert.equal(fallbackLogs, 1);
-});
+test('bridge does not create page UI',()=>{const source=fs.readFileSync(path.join(projectRoot,'content.js'),'utf8');assert.doesNotMatch(source,/createElement|appendChild|innerHTML/);});
