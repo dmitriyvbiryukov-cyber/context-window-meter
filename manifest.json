@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Context Window Meter Local",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Local estimate of conversation size, not actual server context occupancy.",
   "icons": {
     "16": "icons/icon16.png",
@@ -28,7 +28,6 @@
         "https://chatgpt.com/*"
       ],
       "js": [
-        "estimate.js",
         "content.js"
       ],
       "run_at": "document_start"
@@ -45,5 +44,9 @@
   },
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "permissions": [
+    "storage"
+  ],
+  "options_page": "options.html"
 }
