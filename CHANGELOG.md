@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 — release candidate
+- Best-effort bounded post-response refresh, with stale-data warning on failure.
+- Product focus: practical checkpoint and handoff reminders, not precision token measurement.
+- BPE and persistent working memory excluded from release requirements.
+- Browser acceptance and final security checks pending.
+
 ## 1.3.6 — development preview
 - Distinguish published plan-level total context windows from suggested working budgets.
 - Add explicit subscription selection, optional reference budgets and preserve per-model overrides.

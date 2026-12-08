@@ -1,11 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 function harness(pages){
- const events=[],location={origin:'https://chatgpt.com',pathname:'/c/chat-a',href:'https://chatgpt.com/c/chat-a'};
- const window={fetch:async()=>new Response(JSON.stringify(pages.shift())),postMessage:m=>events.push(m)};
- const ctx=vm.createContext({window,location,URL,Response,TextEncoder,TextDecoder,setTimeout,clearTimeout});
+ const events=[],requests=[],listeners={},location={origin:'https://chatgpt.com',pathname:'/c/chat-a',href:'https://chatgpt.com/c/chat-a'};
+ const window={fetch:async input=>{requests.push(typeof input==='string'?input:input.url);return new Response(JSON.stringify(pages.shift()));},postMessage:m=>events.push(m),addEventListener:(type,fn)=>{listeners[type]=fn;}};
+ const ctx=vm.createContext({window,location,URL,Response,TextEncoder,TextDecoder,Request,AbortController,setTimeout,clearTimeout});
  vm.runInContext(src('estimate.js'),ctx);vm.runInContext(src('history-loader.js'),ctx);vm.runInContext(src('page_script.js'),ctx);
- return {events,location,async get(s=''){await window.fetch('/backend-api/conversations/'+location.pathname.split('/').at(-1)+s);await new Promise(r=>setTimeout(r,25));return events.at(-1)?.data;}};
+ return {events,location,requests,done(){listeners.message({source:window,origin:location.origin,data:{type:'CWM_RESPONSE_DONE',chatId:location.pathname.split('/').at(-1)}});},async get(s=''){await window.fetch('/backend-api/conversations/'+location.pathname.split('/').at(-1)+s);await new Promise(r=>setTimeout(r,25));return events.at(-1)?.data;}};
 }
 const m=(id,role='user')=>({id,author:{role},content:{parts:['Пример сообщения']}});
 test('flat pages are deduplicated and completeness follows server cursor',async()=>{
@@ -30,3 +30,5 @@ test('first response after switching chats is accepted',async()=>{
  h.location.pathname='/c/chat-b';h.location.href='https://chatgpt.com/c/chat-b';
  const d=await h.get();assert.equal(h.events.at(-1).chatId,'chat-b');assert.equal(d.messageCount,1);
 });
+
+test('post-response refresh keeps older pages for an overlapping appended tail',async()=>{const h=harness([{current_node:'b',messages:[m('b')],page_info:{has_previous_page:true,start_cursor:'b'}},{messages:[m('a')],page_info:{has_previous_page:false}},{current_node:'c',messages:[m('b'),m('c','assistant')],page_info:{has_previous_page:true,start_cursor:'b'}}]);await h.get();await h.get('/messages?before=b');h.done();await new Promise(r=>setTimeout(r,1750));const d=h.events.at(-1).data;assert.equal(d.messageCount,3);assert.equal(d.complete,true);assert.equal(h.requests.length,3);});

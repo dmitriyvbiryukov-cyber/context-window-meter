@@ -8,7 +8,7 @@ Status: development; publication is not yet approved.
 - Browser tests cover initial history, pagination, duplicate pages, chat switches, model switches and stale responses.
 - Manual loading is opt-in, sequential, bounded, cancellable, and stops on HTTP 429; validate authorized request handling without exposing headers.
 - Verify automatic refresh after a completed response, or clearly disclose its absence.
-- Verify tokenizer accuracy for supported languages; label heuristics honestly.
+- Verify the lightweight estimator handles supported languages and large inputs; label estimates honestly. BPE precision is not a release requirement.
 - Verify Summary and Handoff with empty/nonempty drafts, attachments, missing/ambiguous composer, duplicate insertion and copy fallback. Never auto-submit.
 - Verify compact popup, Russian/English, light/dark themes, persisted settings and synchronized badge.
 - Verify model reference sources and distinguish product window, input budget and empirical effective length.
@@ -24,7 +24,7 @@ Status: development; publication is not yet approved.
 
 ## Distribution
 
-- Register developer account at https://chrome.google.com/webstore/devconsole and enable two-step verification.
+- Use existing developer account at https://chrome.google.com/webstore/devconsole and enable two-step verification.
 - Review https://developer.chrome.com/docs/webstore/program-policies/ and publishing requirements.
 - Prepare icons, real screenshots using synthetic conversations, English/Russian listing and support link.
 - Verify final product name and trademark considerations.

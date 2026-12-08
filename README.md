@@ -1,16 +1,18 @@
 # Context Window Meter for ChatGPT
 
-**Monitor conversation growth. Preserve working state. Move to a fresh chat before your working budget is exhausted.**
+**Monitor. Preserve. Continue.**
+
+A practical reminder to create a checkpoint or prepare a handoff during long ChatGPT sessions — not a precision context-window measuring instrument.
 
 An independent, local-first Chrome extension for ChatGPT Web.
 
-> Development preview (v1.3.6). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
+> Release candidate (v1.4.0). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
 
 ## Why use it?
 
 Long AI conversations accumulate messages, search results and other tool output. Their saved history can become much larger than the context available to a model for a particular response. Context Window Meter helps you observe this growth and prepare a checkpoint or a handoff before continuing work.
 
-It does **not** measure the model's actual server-side context window, detect compaction reliably, or guarantee that a model will retain earlier facts.
+The exact active context and server-side selection of history are not exposed to this extension. A more precise tokenizer would not resolve that uncertainty. We intentionally use a lightweight approximate counter as a reminder against a user-defined working budget. It does **not** measure the model's actual server-side context window, detect compaction reliably, predict forgetting, or guarantee that a model will retain earlier facts.
 
 ## Current features
 
@@ -39,7 +41,7 @@ After updating the source, reload the extension in Chrome and refresh the ChatGP
 
 The percentage is estimated text tokens divided by your configured working budget, not the percentage of an actual context window. The fallback 128,000-token budget is illustrative. Select your ChatGPT plan in Settings to see published product-level total windows and use conservative suggested working budgets for recognized model identifiers. Individual overrides take precedence. Suggested budgets are heuristics, not empirically calibrated limits. Values can exceed 100%.
 
-A tilde (~) indicates incomplete history. Use Load history to request earlier pages sequentially (up to 20 pages or 60 seconds per run), or scroll upward manually. You can stop and resume. Refresh display reads the current snapshot; it does not fetch history. Reload the page to obtain a new baseline.
+A tilde (~) indicates incomplete history. Use Load history to request earlier pages sequentially (up to 20 pages or 60 seconds per run), or scroll upward manually. You can stop and resume. Refresh display reads the current snapshot; it does not fetch history. A best-effort refresh after generation requests the recent history, not every older page. Reload the page to obtain a new baseline if the display is stale.
 
 The conversation metric excludes tool results but can include assistant service messages. Extended history includes available tool output. Neither metric accounts precisely for server-side selection, summarization, hidden context, images, files or output reserves.
 
@@ -77,9 +79,9 @@ The packaging command writes `dist/extension.zip`. Run tests and browser accepta
 
 Never commit raw conversation captures, credentials or account metadata. Use synthetic fixtures. An existing inherited fixture is not required by the current tests and should be audited before a public release.
 
-## Roadmap
+## Release status
 
-Browser validation of bounded history loading and template insertion; automatic refresh after responses; local BPE tokenization; evidence-based model budget profiles. These are not claims about the current release.
+Post-response refresh is implemented on a best-effort basis using the native generation control and a bounded request for the recent history. It requires browser acceptance testing. Exact BPE tokenization and persistent working memory are outside the first release. No commitment to implement them is made.
 
 ## Privacy and license
 
