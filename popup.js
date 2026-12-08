@@ -21,7 +21,9 @@ async function render(){
  $('status').textContent=t(d?(d.complete?'completeShort':'partialShort'):'waiting');$('status').title=t(d?(d.complete?'complete':'partial'):'waiting');
  $('model').textContent=d?.modelSlug||'';
  for(const k of ['dialogue','all']){const v=cwmMetric({...s,mode:k},d);$(k+'Total').textContent=v?fmt(v.n):'?';$(k+'Pct').textContent=v?(d.complete?'':'~')+fmt(Math.round(v.pct*10)/10)+'%':'?';$(k+'Fill').style.width=v?Math.min(100,v.pct)+'%':'0%';$(k+'Fill').style.background=v?.color||'#64748b';}
- $('budgetLine').textContent=m?t('tokens')+' · '+t('budget')+': '+fmt(m.budget):t('unknown');
+ const ref=d?cwmReference(s,d.modelSlug):null;
+ $('budgetLine').textContent=m?t('budget')+': '+fmt(m.budget)+(ref?.total?' · '+t('totalWindow')+': '+fmt(ref.total):''):t('unknown');
+ $('budgetLine').title=t('referenceHelp');
  $('recommend').textContent=m?t(m.pct>=s.handoff?'critical':m.pct>=s.warning?'warn':'normal'):'';$('recommend').style.color=m?.color||'';
  $('roles').replaceChildren();if(d)for(const [k,v] of Object.entries(d.breakdown)){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=t(k)+' ⓘ';dt.title=t('help_'+k);dd.textContent=fmt(v);dd.title=t('help_'+k);$('roles').append(dt,dd);}
  $('age').textContent=d?fmt(d.messageCount)+' '+t('messages')+' · '+new Date(d.updatedAt).toLocaleTimeString(lang):'';

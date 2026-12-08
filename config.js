@@ -1,5 +1,7 @@
 globalThis.CWM_DEFAULTS={
   "budget": 128000,
+  "plan": "unknown",
+  "useReference": true,
   "warning": 50,
   "handoff": 70,
   "models": {},
@@ -20,7 +22,24 @@ globalThis.cwmSettings=async()=>{
  for(const k of ['summary','handoffPrompt'])if(cwmIsFactoryTemplate(k,saved[k]))s[k]=cwmFactoryTemplate(k,s.locale);
  return s;
 };
-globalThis.cwmBudget=(s,model)=>Object.hasOwn(s.models||{},model)?s.models[model]:s.budget;
+// Published product-level total windows, not measured per-model effective context.
+globalThis.CWM_REFERENCE={
+ date:'2026-12-08',source:'https://chatgpt.com/pricing/',
+ totals:{free:{instant:27000,thinking:null},go:{instant:54000,thinking:256000},plus:{instant:54000,thinking:256000},pro:{instant:128000,thinking:400000}},
+ // Deliberately conservative heuristics, not advertised input limits.
+ budgets:{free:{instant:16000},go:{instant:32000,thinking:128000},plus:{instant:32000,thinking:128000},pro:{instant:64000,thinking:200000}}
+};
+globalThis.cwmReference=(s,model)=>{
+ const match=/^gpt-(?:6(?:-2)?|5-6)-(instant|thinking)$/.exec(model||'');
+ if(!match||!Object.hasOwn(CWM_REFERENCE.totals,s.plan))return null;
+ const mode=match[1],total=CWM_REFERENCE.totals[s.plan][mode],budget=CWM_REFERENCE.budgets[s.plan]?.[mode];
+ return {total:total??null,budget:budget??null};
+};
+globalThis.cwmBudget=(s,model)=>{
+ if(Object.hasOwn(s.models||{},model))return s.models[model];
+ if(s.useReference!==false){const b=cwmReference(s,model)?.budget;if(b)return b;}
+ return s.budget;
+};
 globalThis.cwmMetric=(s,d)=>{
  if(!d)return null;
  const n=s.mode==='dialogue'?d.breakdown.user+d.breakdown.assistant:d.totalTokens;
