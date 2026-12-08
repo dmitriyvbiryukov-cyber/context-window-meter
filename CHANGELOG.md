@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.6 — development preview
+- Distinguish published plan-level total context windows from suggested working budgets.
+- Add explicit subscription selection, optional reference budgets and preserve per-model overrides.
+- Source: OpenAI pricing, checked 2026-12-08. Suggested budgets are heuristics, not measured effective context lengths.
+
 ## 1.3.5 — development preview
 - Integrate bounded manual history loader and compact overview/details popup.
 - Prioritize composer selection; add visible error and copy fallback.

@@ -1,6 +1,6 @@
 # Privacy Policy — Context Window Meter
 
-Last updated: December 8, 2026. Applies to development preview v1.3.5.
+Last updated: December 8, 2026. Applies to development preview v1.3.6.
 
 ## Purpose
 
@@ -12,7 +12,7 @@ The extension operates on https://chatgpt.com/. It observes conversation respons
 
 Conversation contents and per-message counts are processed in browser memory. The extension does not intentionally persist conversation text or message identifiers to disk. Aggregate counts are communicated between extension components to display the popup and toolbar badge.
 
-The extension stores user preferences, model budget overrides, observed model identifiers, and editable Summary/Handoff templates in chrome.storage.local. These remain on the device until cleared, replaced or the extension is removed. Do not put credentials or sensitive personal information in reusable templates.
+The extension stores user preferences (including manually selected subscription plan), model budget overrides, observed model identifiers, and editable Summary/Handoff templates in chrome.storage.local. These remain on the device until cleared, replaced or the extension is removed. Do not put credentials or sensitive personal information in reusable templates.
 
 When requested, the extension attempts to insert a selected template into the ChatGPT composer. It does not automatically submit it. If the user subsequently sends the message, ChatGPT processes it under its own policies.
 

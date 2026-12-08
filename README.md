@@ -4,7 +4,7 @@
 
 An independent, local-first Chrome extension for ChatGPT Web.
 
-> Development preview (v1.3.5). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
+> Development preview (v1.3.6). Not yet published in the Chrome Web Store. Not affiliated with OpenAI.
 
 ## Why use it?
 
@@ -37,7 +37,7 @@ After updating the source, reload the extension in Chrome and refresh the ChatGP
 
 ## How to interpret the meter
 
-The percentage is estimated text tokens divided by your configured working budget, not the percentage of an actual context window. The default 128,000-token budget is illustrative. Values can exceed 100%.
+The percentage is estimated text tokens divided by your configured working budget, not the percentage of an actual context window. The fallback 128,000-token budget is illustrative. Select your ChatGPT plan in Settings to see published product-level total windows and use conservative suggested working budgets for recognized model identifiers. Individual overrides take precedence. Suggested budgets are heuristics, not empirically calibrated limits. Values can exceed 100%.
 
 A tilde (~) indicates incomplete history. Use Load history to request earlier pages sequentially (up to 20 pages or 60 seconds per run), or scroll upward manually. You can stop and resume. Refresh display reads the current snapshot; it does not fetch history. Reload the page to obtain a new baseline.
 
