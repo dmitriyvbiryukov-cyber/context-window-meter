@@ -143,3 +143,5 @@ test('counts only active-branch content across conversation JSON schemas', async
 });
 
 test('bridge does not create page UI',()=>{const source=fs.readFileSync(path.join(projectRoot,'content.js'),'utf8');assert.doesNotMatch(source,/createElement|appendChild|innerHTML/);});
+
+test('unsupported schema reports structural metadata without message values',async()=>{const events=[];const window={fetch:async()=>new Response(JSON.stringify({sectioned_conversation:{sections:[{messages:[{content:{text:'PRIVATE_MESSAGE_SENTINEL'}}]}]}})),postMessage:m=>events.push(m)};runScript('page_script.js',{window,Response,console:{log(){},error(){}}});await window.fetch('https://chatgpt.com/backend-api/conversations/example');await waitForStreams();const d=events.find(e=>e.stage==='Unsupported JSON schema');assert.ok(d);assert.ok(d.keys.some(k=>k.includes('.messages')));assert.doesNotMatch(JSON.stringify(d),/PRIVATE_MESSAGE_SENTINEL/);});

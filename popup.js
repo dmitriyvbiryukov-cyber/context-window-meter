@@ -18,6 +18,6 @@ async function render(){
   await chrome.action.setBadgeText({tabId,text:pct===null?'?':pct>999?'999+':pct+'%'});
  }catch(e){$('status').textContent='Collector unavailable. Reload the ChatGPT tab.';$('diag').textContent='No content-script response';}
 }
-$('refresh').onclick=render;
+$('refresh').onclick=async()=>{try{const [tab]=await chrome.tabs.query({active:true,currentWindow:true});$('status').textContent='Reloading conversation…';$('refresh').disabled=true;await chrome.tabs.reload(tab.id);window.close();}catch(e){$('status').textContent='Reload failed';$('refresh').disabled=false;}};
 $('save').onclick=async()=>{if(Number.isInteger(tabId)&&$('budget').checkValidity()){await chrome.runtime.sendMessage({type:'CWM_BUDGET',tabId,budget:Number($('budget').value)});await render();}};
 render();

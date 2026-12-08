@@ -109,10 +109,34 @@
       null;
   }
 
+  // Structural metadata only: no values, dynamic IDs, or arbitrary property names.
+  function describeShape(root) {
+    const allowed = new Set(('sectioned_conversation sections section messages message turns turn items nodes mapping current_node parent children author role content content_type parts text data conversation history entries groups blocks payload metadata id type value selected active branch branches current active_branch conversation_mapping message_mapping message_ids turn_ids section_ids root root_id current_node_id messages_by_id nodes_by_id conversation_nodes start end next previous pagination cursor has_more').split(' '));
+    const lines = [];
+    function visit(value, path, depth) {
+      if (lines.length >= 100 || depth > 7) return;
+      const type = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+      lines.push(path + ': ' + type + (type === 'array' ? '[' + value.length + ']' : type === 'object' ? '(' + Object.keys(value).length + ')' : ''));
+      if (type === 'array') {
+        for (const i of [...new Set([0,1,value.length-1])]) if (i>=0 && i<value.length) visit(value[i],path+'['+i+']',depth+1);
+      } else if (type === 'object') {
+        const keys=Object.keys(value);
+        for (const k of keys.filter(k=>allowed.has(k))) visit(value[k],path+'.'+k,depth+1);
+        const unknown=keys.filter(k=>!allowed.has(k));
+        if(unknown.length) {
+          lines.push(path+'.<other>: '+unknown.length+' keys');
+          visit(value[unknown[0]],path+'.<sample>',depth+1);
+        }
+      }
+    }
+    visit(root.sectioned_conversation,'sectioned_conversation',0);
+    return lines.slice(0,100);
+  }
+
   function processJsonMapping(jsonObj) {
     if (!jsonObj || typeof jsonObj !== 'object') return;
     const mapping = jsonObj.mapping;
-    if (!mapping || typeof mapping !== 'object') { diagnostic('Unsupported JSON schema', Object.keys(jsonObj).slice(0,30).filter(k=>/^[a-zA-Z_]{1,60}$/.test(k))); return; }
+    if (!mapping || typeof mapping !== 'object') { diagnostic('Unsupported JSON schema', describeShape(jsonObj)); return; }
 
     let modelSlug = jsonObj.default_model_slug || 'unknown';
     const textByRole = {

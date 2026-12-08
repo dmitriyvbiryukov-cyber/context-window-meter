@@ -8,7 +8,7 @@
    reset();
    if(e.data?.type==='CWM_DIAG'){
      stage=String(e.data.stage).slice(0,100);
-     keys=Array.isArray(e.data.keys)?e.data.keys.filter(k=>typeof k==='string'&&/^[a-zA-Z_]{1,60}$/.test(k)).slice(0,30):[];
+     keys=Array.isArray(e.data.keys)?e.data.keys.filter(k=>typeof k==='string'&&k.length<=500&&/^[a-zA-Z0-9_ .<>\[\]():-]+$/.test(k)).slice(0,100):[];
      send();return;
    }
    if(e.data?.type!=='CHATGPT_TOKEN_USAGE_UPDATE')return;
