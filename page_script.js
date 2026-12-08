@@ -1,13 +1,13 @@
-/* Passive history collection: never harvest credentials or replay requests. */
+/* Local history collection; bounded same-conversation GET requests only. */
 (function(){
  if(window.__chatgpt_token_tracker_injected)return;
  window.__chatgpt_token_tracker_injected=true;
  const roles=['user','assistant','system','tool','thought'];
  const original=window.fetch;
- let state=null, generation=0, requestContext=null, loader=null, detailSerial=0;
+ let state=null, generation=0, requestContext=null, loader=null, detailSerial=0, refreshJob=null, refreshTimer=null, lastRefresh=0;
  const chat=()=>location.pathname.match(/\/c\/([^/]+)\/?$/)?.[1]||null;
  let activeChatId=chat();
- function reset(){const id=chat();if(activeChatId!==id){activeChatId=id;loader?.stop('navigation');state=null;requestContext=null;generation++;}return id;}
+ function reset(){const id=chat();if(activeChatId!==id){activeChatId=id;loader?.stop('navigation');refreshJob?.abort();clearTimeout(refreshTimer);refreshTimer=null;lastRefresh=0;state=null;requestContext=null;generation++;}return id;}
  function emit(stage,data=null){
   window.postMessage({type:'CWM_HISTORY',chatId:chat(),stage,data},location.origin);
  }
@@ -27,15 +27,23 @@
   const totalTokens=Object.values(breakdown).reduce((a,b)=>a+b,0);
   emit(state.complete?'History complete':'Partial history — scroll to beginning',{totalTokens,breakdown,modelSlug:state.model,complete:state.complete,messageCount:state.records.size,updatedAt:Date.now()});
  }
- function ingest(j,id,older,before){
+ function ingest(j,id,older,before,appendOnly=false){
   if(!j||typeof j!=='object'||(j.conversation_id&&j.conversation_id!==id))return false;
   if(!Array.isArray(j.messages)&&(!j.mapping||typeof j.mapping!=='object'))return false;
-  const preserve=!older&&Array.isArray(j.messages)&&state?.id===id&&state.head&&j.current_node===state.head&&j.messages.every(m=>state.records.has(m?.id));
+  const sameHead=!older&&Array.isArray(j.messages)&&state?.id===id&&state.head&&j.current_node===state.head&&j.messages.every(m=>state.records.has(m?.id));
+  // Retain older pages only if the overlapping prefix matches a suffix of the previous tail.
+  const ids=Array.isArray(j.messages)?j.messages.map(m=>m?.id):[];
+  const pivot=ids.indexOf(state?.head);
+  const oldTail=state?.tail||[];
+  const prefix=ids.slice(0,pivot+1);
+  const appended=appendOnly&&!older&&state?.id===id&&typeof state.head==='string'&&pivot>=0&&ids.indexOf(j.current_node)>pivot&&prefix.length<=oldTail.length&&prefix.every((v,i)=>v===oldTail[oldTail.length-prefix.length+i])&&ids.slice(pivot+1).every(v=>typeof v==='string'&&!state.records.has(v));
+  const preserve=sameHead||appended;
   if(!older&&!preserve){
    loader?.stop('snapshot');
    state={id,head:j.current_node,records:new Map(),model:typeof j.default_model_slug==='string'?j.default_model_slug:'unknown',complete:false,cursor:null,invalid:false};
   }else if(older&&(!state||state.id!==id||!state.cursor||state.cursor!==before))return false;
   if(!older&&typeof j.default_model_slug==='string')state.model=j.default_model_slug;
+  if(!older){state.head=j.current_node;state.tail=ids;}
   let messages;
   if(Array.isArray(j.messages)){
    messages=j.messages;
@@ -62,6 +70,34 @@
   }
   snapshot();return true;
  }
+ function stale(id){window.postMessage({type:'CWM_REFRESH_STATUS',chatId:id,status:'stale'},location.origin);}
+ async function refresh(){
+  const id=reset(),epoch=generation,serial=detailSerial,template=requestContext?.request;
+  if(!id||!template||!state||refreshJob||loader?.isLoading()){if(id)stale(id);return;}
+  if(lastRefresh&&Date.now()-lastRefresh<5000){stale(id);return;}
+  lastRefresh=Date.now();
+  const controller=new AbortController();refreshJob=controller;
+  const timer=setTimeout(()=>controller.abort(),12000);
+  try{
+   const url=new URL(template.url);
+   const allowed=['/backend-api/conversations/'+encodeURIComponent(id),'/backend-api/conversation/'+encodeURIComponent(id)];
+   const pathname=url.pathname.endsWith('/')?url.pathname.slice(0,-1):url.pathname;
+   if(url.origin!==location.origin||!allowed.includes(pathname))throw Error('endpoint');
+   url.searchParams.set('num_turns','10');
+   const response=await Reflect.apply(original,window,[new Request(url.href,{method:'GET',headers:template.headers,credentials:template.credentials,mode:'same-origin',redirect:'error',cache:'no-store',signal:controller.signal})]);
+   if(response.url){const final=new URL(response.url);if(final.origin!==url.origin||final.pathname!==url.pathname)throw Error('endpoint');}
+   const j=await globalThis.cwmReadHistoryJson(response,8*1024*1024);
+   if(reset()!==id||epoch!==generation||serial!==detailSerial)return;
+   if(controller.signal.aborted||!ingest(j,id,false,null,true))throw Error('schema');
+  }catch{if(reset()===id&&epoch===generation)stale(id);}
+  finally{clearTimeout(timer);if(refreshJob===controller)refreshJob=null;}
+ }
+ function queueRefresh(){
+  clearTimeout(refreshTimer);
+  const id=reset(),epoch=generation;
+  if(!id)return;
+  refreshTimer=setTimeout(()=>{if(reset()===id&&epoch===generation)refresh();},1600);
+ }
  loader=globalThis.cwmCreateLoader({
   getState:()=>state,origin:location.origin,getChat:reset,ingest,
   notify:load=>window.postMessage({type:'CWM_LOAD_STATUS',chatId:chat(),load},location.origin),
@@ -74,10 +110,12 @@
   }
  });
  window.addEventListener?.('message',e=>{
-  if(e.source!==window||e.origin!==location.origin||e.data?.type!=='CWM_MANUAL_LOAD'||!chat()||e.data.chatId!==chat())return;
+  if(e.source!==window||e.origin!==location.origin||!chat()||e.data?.chatId!==chat())return;
+  if(e.data.type==='CWM_RESPONSE_DONE'){queueRefresh();return;}
+  if(e.data.type!=='CWM_MANUAL_LOAD')return;
   reset();
   if(e.data.action==='stop')loader.stop();
-  if(e.data.action==='start')loader.start();
+  if(e.data.action==='start'&&!refreshJob)loader.start();
  });
  window.fetch=function(...args){
   const id=reset(), epoch=generation;
@@ -94,8 +132,8 @@
     if(!response.ok||reset()!==id||epoch!==generation)return;
     const final=new URL(response.url||url.href,location.href);
     if(final.origin!==location.origin||final.pathname!==url.pathname)return;
-    return response.clone().json().then(j=>{if(reset()===id&&epoch===generation&&(older||serial===detailSerial)){if(ingest(j,id,older,before)&&!older&&candidate)requestContext={id,request:candidate};}});
-   }).catch(()=>{if(reset()===id&&epoch===generation)emit('History read failed');});
+    return globalThis.cwmReadHistoryJson(response.clone(),32*1024*1024).then(j=>{if(reset()===id&&epoch===generation&&(older||serial===detailSerial)){if(ingest(j,id,older,before)&&!older&&candidate)requestContext={id,request:candidate};}});
+   }).catch(()=>{if(reset()===id&&epoch===generation){if(state)stale(id);else emit('History read failed');}});
   }catch{}
   return promise;
  };

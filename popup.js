@@ -18,7 +18,7 @@ async function render(){
  $('loadStatus').hidden=!load.status||load.status==='idle';
  $('loadStatus').textContent=t('load'+({loading:'Loading',paused:'Paused',complete:'Complete',error:'Error',unavailable:'Unavailable'}[load.status]||'Idle'))+(load.pages?' · '+load.pages:'')+(load.reason&&CWM_STRINGS['reason_'+load.reason]?' · '+t('reason_'+load.reason):'');
  $('loadStatus').className=load.status==='error'?'note load-error':'note';
- $('status').textContent=t(d?(d.complete?'completeShort':'partialShort'):'waiting');$('status').title=t(d?(d.complete?'complete':'partial'):'waiting');
+ $('status').textContent=t(r.stale?'refreshStale':d?(d.complete?'completeShort':'partialShort'):'waiting');$('status').title=t(d?(d.complete?'complete':'partial'):'waiting');
  $('model').textContent=d?.modelSlug||'';
  for(const k of ['dialogue','all']){const v=cwmMetric({...s,mode:k},d);$(k+'Total').textContent=v?fmt(v.n):'?';$(k+'Pct').textContent=v?(d.complete?'':'~')+fmt(Math.round(v.pct*10)/10)+'%':'?';$(k+'Fill').style.width=v?Math.min(100,v.pct)+'%':'0%';$(k+'Fill').style.background=v?.color||'#64748b';}
  const ref=d?cwmReference(s,d.modelSlug):null;

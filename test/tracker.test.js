@@ -3,7 +3,7 @@ const src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 function harness(pages){
  const events=[],location={origin:'https://chatgpt.com',pathname:'/c/chat-a',href:'https://chatgpt.com/c/chat-a'};
  const window={fetch:async()=>new Response(JSON.stringify(pages.shift())),postMessage:m=>events.push(m)};
- const ctx=vm.createContext({window,location,URL,Response,TextEncoder});
+ const ctx=vm.createContext({window,location,URL,Response,TextEncoder,TextDecoder,setTimeout,clearTimeout});
  vm.runInContext(src('estimate.js'),ctx);vm.runInContext(src('history-loader.js'),ctx);vm.runInContext(src('page_script.js'),ctx);
  return {events,location,async get(s=''){await window.fetch('/backend-api/conversations/'+location.pathname.split('/').at(-1)+s);await new Promise(r=>setTimeout(r,25));return events.at(-1)?.data;}};
 }

@@ -1,6 +1,6 @@
 {
   "name": "context-window-meter",
-  "version": "1.3.6",
+  "version": "1.4.0",
   "description": "Local conversation history estimates and checkpoint tools for ChatGPT",
   "scripts": {
     "test": "node --test",

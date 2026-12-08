@@ -1,19 +1,20 @@
+ globalThis.cwmReadHistoryJson=async function(response,maxBytes){
+  if(!response.ok)throw Error(response.status===429?'rate':response.status===401||response.status===403?'auth':'network');
+  if(Number(response.headers.get('content-length'))>maxBytes){await response.body?.cancel();throw Error('size');}
+  const reader=response.body?.getReader();
+  if(!reader)throw Error('schema');
+  const decoder=new TextDecoder(),parts=[];let bytes=0;
+  try{
+   while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>maxBytes){await reader.cancel();throw Error('size');}parts.push(decoder.decode(value,{stream:true}));}
+   parts.push(decoder.decode());return JSON.parse(parts.join(''));
+  }finally{reader.releaseLock();}
+ };
 /* Bounded manual history loader. No arbitrary URLs, no credential export. */
 globalThis.cwmCreateLoader=function({getState,origin,getChat,fetchPage,ingest,notify,limits={}}){
  const cap={pages:20,ms:60000,bytes:8*1024*1024,requestMs:12000,pauseMs:150,...limits};
  let job=null;
  const report=(status,pages,reason='')=>notify({status,pages,reason});
- async function json(response){
-  if(!response.ok)throw Error(response.status===429?'rate':response.status===401||response.status===403?'auth':'network');
-  if(Number(response.headers.get('content-length'))>cap.bytes){await response.body?.cancel();throw Error('size');}
-  const reader=response.body?.getReader();
-  if(!reader)throw Error('schema');
-  const decoder=new TextDecoder(),parts=[];let bytes=0;
-  try{
-   while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>cap.bytes){await reader.cancel();throw Error('size');}parts.push(decoder.decode(value,{stream:true}));}
-   parts.push(decoder.decode());return JSON.parse(parts.join(''));
-  }finally{reader.releaseLock();}
- }
+
  function stop(reason='stopped'){if(job){job.reason=reason;job.controller.abort();}}
  async function start(){
   if(job)return;
@@ -33,7 +34,7 @@ globalThis.cwmCreateLoader=function({getState,origin,getChat,fetchPage,ingest,no
     url.searchParams.set('before',cursor);url.searchParams.set('num_turns','10');url.searchParams.set('include_has_versions','true');
     const reqTimer=setTimeout(()=>stop('timeout'),cap.requestMs);
     let data;
-    try{data=await json(await fetchPage(url,j.controller.signal));}finally{clearTimeout(reqTimer);}
+    try{data=await globalThis.cwmReadHistoryJson(await fetchPage(url,j.controller.signal),cap.bytes);}finally{clearTimeout(reqTimer);}
     if(j.controller.signal.aborted||getChat()!==id||getState()!==state)break;
     // A native frontend request may already have advanced the cursor.
     if(state.cursor!==cursor){if(state.complete)break;continue;}
